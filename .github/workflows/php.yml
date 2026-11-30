@@ -103,9 +103,9 @@ jobs:
         with:
           artifacts: esup-ottis.zip
           makeLatest: true
-          tag: preprod
+          tag: ${GITHUB_HEAD_REF}
 #          tag_name: ${{ github.ref_name }}
-          name: preprod
+#          name: preprod
           generateReleaseNotes: false
           skipIfReleaseExists: true
 
