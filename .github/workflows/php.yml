@@ -105,6 +105,7 @@ jobs:
         uses: ncipollo/release-action@v1.21.0
         with:
           makeLatest: true
+          tag: preprod
 #          tag_name: ${{ github.ref_name }}
           files: esup-ottis.zip
           generate_release_notes: false
