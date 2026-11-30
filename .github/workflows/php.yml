@@ -107,8 +107,8 @@ jobs:
           makeLatest: true
           tag: preprod
 #          tag_name: ${{ github.ref_name }}
-          files: esup-ottis.zip
-          generate_release_notes: false
+          name: esup-ottis.zip
+          generateReleaseNotes: false
 
   publish:
     needs: release
