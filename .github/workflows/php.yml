@@ -1,7 +1,10 @@
 name: PHP Build and Push Docker Image
 
 on:
-  workflow_dispatch
+  workflow_dispatch:
+  push:
+    branches:
+      - preprod
     
 jobs:
   build:
