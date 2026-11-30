@@ -82,25 +82,12 @@ jobs:
     runs-on: ubuntu-latest
 #    if: github.event_name == 'release'
     needs: build
-    outputs:
-      version: ${{ steps.calc.outputs.version }}  # Expose it to other jobs
   
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0  # Required to count the commits
-
-      - name: Compute the version
-        id: calc
-        run: |
-          # Récupère le dernier tag ou utilise "v1.0.4" par défaut
-          LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v1.0.4")
-          COMMITS_SINCE=$(git rev-list "${LATEST_TAG}..HEAD" --count)
-          VERSION="${LATEST_TAG}-${COMMITS_SINCE}"
-          
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "Computed version: $VERSION"
-        
+       
       - name: Download artifact
         uses: actions/download-artifact@v4
         with:
