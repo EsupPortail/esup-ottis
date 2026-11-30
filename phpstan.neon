@@ -2,13 +2,12 @@ includes:
     - vendor/phpstan/phpstan/conf/bleedingEdge.neon
 
 parameters:
-    level: 5
+    level: 6
     stubFiles:
         - tests/phpstan/stubs/GlobalConstants.php
     paths:
         - src
         - config
-        - includes
         - public/index.php
     excludePaths:
         analyse:

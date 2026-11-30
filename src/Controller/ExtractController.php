@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Utils\Logger;
 use App\Utils\PPTXNotesExtractor;
 
 if (!defined('APP_ROOT')) {
@@ -18,16 +19,10 @@ class ExtractController extends BaseController
      */
     private string $tmpDir;
 
-    /**
-     * Proxy command prefix
-     */
-    private string $proxy;
-
     protected function initialize(): void
     {
         parent::initialize();
         $this->tmpDir = sys_get_temp_dir() . '/ottis/';
-        $this->proxy = getenv('HTTP_PROXY') ?: '';
     }
 
     /**
@@ -56,25 +51,14 @@ class ExtractController extends BaseController
     public function slidesNotesAppHTML(): void
     {
         if ($this->router->getMethod() === 'POST') {
-            // Verify CSRF token
-            try {
-                \App\Utils\Csrf::verifyRequest();
-            } catch (\Exception $e) {
-                $this->jsonResponse(['error' => 'CSRF token validation failed'], 403);
-                return;
-            }
-
             ini_set('upload_max_filesize', '50M');
             ini_set('post_max_size', '50M');
 
-            // Handle file upload or uncloudlink
+            // Handle file upload
             $tmp_file = $this->getPresentationFile();
             if ($tmp_file === false) {
                 return;
             }
-
-            $flag_justif = false;
-            $filename = $this->tmpDir . 'tmpfiles/test.html';
 
             $contenttxt = file_get_contents($tmp_file);
             $content = explode("\n", $contenttxt);
@@ -97,7 +81,7 @@ class ExtractController extends BaseController
             $notes = [];
 
             // Récupération de la première langue des notes uniquement.
-            foreach ($Tnotes as $lang => $noteslang) {
+            foreach ($Tnotes as $noteslang) {
                 $notes = $noteslang;
                 break;
             }
@@ -128,7 +112,6 @@ class ExtractController extends BaseController
         if ($this->router->getMethod() === 'POST') {
             $tmp_file = $_FILES['ppt_presentation']['tmp_name'] ?? '';
 
-            $flag_justif = false;
             $filename = $this->tmpDir . 'tmpfiles/test.pptx';
 
             if (is_uploaded_file($tmp_file)) {
@@ -180,24 +163,16 @@ class ExtractController extends BaseController
     public function pptxImages(): void
     {
         if ($this->router->getMethod() === 'POST') {
-            // Verify CSRF token
-            try {
-                \App\Utils\Csrf::verifyRequest();
-            } catch (\Exception $e) {
-                $this->jsonResponse(['error' => 'CSRF token validation failed'], 403);
-                return;
-            }
-
             ini_set('upload_max_filesize', '50M');
             ini_set('post_max_size', '50M');
 
             // Check for input
-            if (!isset($_FILES['ppt_presentation']) && !isset($_POST['uncloudlink'])) {
-                echo json_encode(['error' => 'No file or uncloudlink provided']);
+            if (!isset($_FILES['ppt_presentation'])) {
+                echo json_encode(['error' => 'No file provided']);
                 exit;
             }
 
-            // Handle file upload or uncloudlink
+            // Handle file upload
             $tmp_file = $this->getPresentationFile();
             if ($tmp_file === false) {
                 return;
@@ -220,7 +195,7 @@ class ExtractController extends BaseController
             try {
                 $notes = PPTXNotesExtractor::extract($tmp_file);
             } catch (\Exception $e) {
-                error_log('Note extraction failed: ' . $e->getMessage());
+                Logger::error('Note extraction failed: ' . $e->getMessage());
                 echo json_encode(['error' => 'Failed to extract notes: ' . $e->getMessage()]);
                 exit;
             }
@@ -228,8 +203,6 @@ class ExtractController extends BaseController
             // Extraire les images (si LibreOffice/ImageMagick disponibles)
             $T_images = [];
             try {
-                $pdfFile = null;
-
                 // Convertir PPTX en PDF
                 $cmd = 'soffice --headless --convert-to pdf:impress_pdf_Export ' . escapeshellarg($tmp_file) . ' --outdir ' . escapeshellarg($workDir) . ' 2>/dev/null';
                 exec($cmd, $output, $return);
@@ -242,7 +215,7 @@ class ExtractController extends BaseController
                     $T_images = $this->convertPdfToImages($pdfFile, $imagesDir);
                 }
             } catch (\Exception $e) {
-                error_log('Image extraction failed: ' . $e->getMessage());
+                Logger::warning('Image extraction failed: ' . $e->getMessage());
             }
 
             // Ajouter les images à chaque slide
@@ -312,7 +285,7 @@ class ExtractController extends BaseController
                     $notes = PPTXNotesExtractor::extract($convertedFile);
                     echo json_encode($notes);
                 } catch (\Exception $e) {
-                    error_log("Erreur d'extraction des notes PPTX: " . $e->getMessage());
+                    Logger::error("Erreur d'extraction des notes PPTX: " . $e->getMessage());
                     echo json_encode(['error' => 'Failed to extract notes: ' . $e->getMessage()]);
                 }
 
@@ -337,15 +310,17 @@ class ExtractController extends BaseController
      */
     public function transcriptionSub(): void
     {
+        session_write_close();
+
         // Read raw POST data
         $rawPostData = file_get_contents('php://input');
-        error_log('transcriptionSub: RAW POST = ' . $rawPostData);
+        Logger::debug('transcriptionSub: RAW POST = ' . $rawPostData);
 
         // Parse as URL-encoded form data
         $postData = [];
         if (!empty($rawPostData)) {
             parse_str($rawPostData, $postData);
-            error_log('transcriptionSub: Parsed data = ' . print_r($postData, true));
+            Logger::debug('transcriptionSub: Parsed data = ' . print_r($postData, true));
         }
 
         // Get parameters from multiple sources
@@ -356,9 +331,9 @@ class ExtractController extends BaseController
 
         // Debug logging
         if (empty($texte) || empty($roomId)) {
-            error_log('transcriptionSub: FINAL texte=' . var_export($texte, true) . ', roomId=' . var_export($roomId, true));
-            error_log('transcriptionSub: _POST=' . print_r($_POST, true));
-            error_log('transcriptionSub: _REQUEST=' . print_r($_REQUEST, true));
+            Logger::debug('transcriptionSub: FINAL texte=' . var_export($texte, true) . ', roomId=' . var_export($roomId, true));
+            Logger::debug('transcriptionSub: _POST=' . print_r($_POST, true));
+            Logger::debug('transcriptionSub: _REQUEST=' . print_r($_REQUEST, true));
         }
 
         if (empty($texte) || empty($roomId)) {
@@ -425,37 +400,12 @@ class ExtractController extends BaseController
     }
 
     /**
-     * Get presentation file from either upload or uncloudlink
+     * Get presentation file from upload
      *
      * @return string|false Path to the presentation file or false on error
      */
     private function getPresentationFile(): string|false
     {
-        // Handle uncloudlink
-        if (isset($_POST['uncloudlink']) && trim($_POST['uncloudlink']) != '') {
-            $uncloudlink = $_POST['uncloudlink'];
-            if (strpos($uncloudlink, 'download') === false) {
-                $uncloudlink .= '/download';
-            }
-
-            // For HTML: use .html extension
-            if (strpos($uncloudlink, '.html') !== false) {
-                $tmp_file = APP_ROOT . '/uploads/uncloudfile_' . md5(gmdate('U')) . '.html';
-                $command = $this->proxy . 'curl -q ' . escapeshellarg($uncloudlink) . ' -o ' . escapeshellarg($tmp_file);
-            } else {
-                // For PPTX: use .pptx extension
-                $tmp_file = APP_ROOT . '/uploads/uncloudfile_' . md5(gmdate('U')) . '.pptx';
-                $command = $this->proxy . 'curl -q ' . escapeshellarg($uncloudlink) . ' -o ' . escapeshellarg($tmp_file);
-            }
-
-            $out = exec($command);
-            if (!file_exists($tmp_file)) {
-                echo json_encode(['error' => 'Failed to download file from uncloudlink']);
-                exit;
-            }
-            return $tmp_file;
-        }
-
         // Handle file upload
         if (!isset($_FILES['ppt_presentation']) || $_FILES['ppt_presentation']['error'] !== UPLOAD_ERR_OK) {
             echo json_encode(['error' => 'Uploaded file not found or upload error: ' . ($_FILES['ppt_presentation']['error'] ?? 'No file')]);
@@ -476,7 +426,7 @@ class ExtractController extends BaseController
      *
      * @param string $pdfFile Path to the PDF file
      * @param string $imagesDir Directory to save JPG images
-     * @return array Array of generated image filenames
+     * @return array<int, string> Array of generated image filenames
      */
     private function convertPdfToImages(string $pdfFile, string $imagesDir): array
     {
@@ -511,7 +461,7 @@ class ExtractController extends BaseController
                 }
             }
         } catch (\Exception $e) {
-            error_log('PDF to image conversion failed: ' . $e->getMessage());
+            Logger::warning('PDF to image conversion failed: ' . $e->getMessage());
         }
 
         return $imageFiles;

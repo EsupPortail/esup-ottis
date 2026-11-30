@@ -28,9 +28,17 @@ if (file_exists($autoloadPath)) {
     try {
         \App\Core\Bootstrap::run();
     } catch (\Exception $e) {
-        error_log('Bootstrap failed: ' . $e->getMessage());
-        // Continue en cas d'erreur (ex. CAS non configure : la barriere
-        // de controle CAS plus bas renverra 403 sur les routes protegees)
+        \App\Utils\Logger::error('Bootstrap failed: ' . $e->getMessage());
+        // Fail-closed : sans Bootstrap, CasAuthenticator n'a pas pu
+        // executer la barriere CAS ; on refuse les routes protegees
+        // plutot que de continuer sans controle d'acces.
+        $failedPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        if ($failedPath === '/' || $failedPath === '/conference' || str_starts_with($failedPath, '/conference/')) {
+            http_response_code(403);
+            echo '<h1>Accès interdit</h1><p>Le service est momentanément indisponible.</p>';
+            exit;
+        }
+        // Les autres routes (auditor, API publiques) continuent comme avant.
     }
 } else {
     // Fallback for development without Composer
@@ -66,56 +74,7 @@ if (!empty($appConfig['matomo_url'])) {
     $matomoHost = (string) parse_url($appConfig['matomo_url'], PHP_URL_HOST);
 }
 $matomoCsp = $matomoHost !== '' ? ' https://' . $matomoHost : '';
-header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net{$matomoCsp}; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com; img-src 'self' data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; font-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://api.deepl.com https://app.wooclap.com{$matomoCsp}; frame-src https://app.wooclap.com; worker-src 'self' blob:;");
-
-$casConfigPath = APP_ROOT . '/config/cas.php';
-$casConfig = [];
-if (file_exists($casConfigPath)) {
-    $loadedConfig = require $casConfigPath;
-    if (is_array($loadedConfig)) {
-        $casConfig = $loadedConfig;
-    }
-}
-$casEnabled = (bool) ($casConfig['enabled'] ?? false);
-
-$currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-$isProtectedRoute = $currentPath === '/' || $currentPath === '/conference' || str_starts_with($currentPath, '/conference/');
-$isAuditorRoute = $currentPath === '/auditor' || str_starts_with($currentPath, '/auditor/');
-
-if ($casEnabled && $isProtectedRoute) {
-    $casUser = $_SESSION['cas_user'] ?? null;
-    $casAttributes = $_SESSION['cas_attributes'] ?? [];
-
-    $affiliations = $casAttributes['eduPersonAffiliation'] ?? ($casAttributes['eduPersonPrimaryAffiliation'] ?? []);
-    if (!is_array($affiliations)) {
-        $affiliations = [$affiliations];
-    }
-
-    $allowedAffiliations = ['faculty', 'staff', 'employee', 'teacher'];
-    $hasAuthorizedAffiliation = false;
-
-    foreach ($affiliations as $affiliation) {
-        if ($affiliation === null || $affiliation === '') {
-            continue;
-        }
-
-        $normalizedAffiliation = strtolower(trim((string) $affiliation));
-        if (in_array($normalizedAffiliation, $allowedAffiliations, true)) {
-            $hasAuthorizedAffiliation = true;
-            break;
-        }
-    }
-
-    if (empty($casUser) || !$hasAuthorizedAffiliation) {
-        http_response_code(403);
-        echo '<h1>Accès interdit</h1><p>Cette zone est réservée au personnel et aux enseignants.</p>';
-        exit;
-    }
-}
-
-if ($casEnabled && $isAuditorRoute) {
-    // Route publique : accès libre, sans CAS.
-}
+header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net{$matomoCsp}; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com; img-src 'self' data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; font-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://app.wooclap.com{$matomoCsp}; frame-src https://app.wooclap.com; worker-src 'self' blob:;");
 
 // Fix for path preservation through Apache rewrite using PATH_INFO
 $pathInfo = $_SERVER['PATH_INFO'] ?? '';
@@ -140,12 +99,12 @@ $basePathScript = "<script>window.BASE_PATH = '" . addslashes($basePath) . "';</
 // Logs de debug uniquement en environnement de développement
 $isDevEnvironment = in_array(strtolower(getenv('APP_ENV') ?: 'development'), ['development', 'dev', 'local'], true);
 if ($isDevEnvironment) {
-    error_log('BASE_PATH: ' . $basePath);
-    error_log('=== DEBUG REQUEST ===');
-    error_log('SCRIPT_NAME: ' . ($_SERVER['SCRIPT_NAME'] ?? 'NOT SET'));
-    error_log('REQUEST_URI: ' . ($_SERVER['REQUEST_URI'] ?? 'NOT SET'));
-    error_log('PATH_INFO: ' . ($_SERVER['PATH_INFO'] ?? 'NOT SET'));
-    error_log('REQUEST_METHOD: ' . ($_SERVER['REQUEST_METHOD'] ?? 'NOT SET'));
+    \App\Utils\Logger::debug('BASE_PATH: ' . $basePath);
+    \App\Utils\Logger::debug('=== DEBUG REQUEST ===');
+    \App\Utils\Logger::debug('SCRIPT_NAME: ' . ($_SERVER['SCRIPT_NAME'] ?? 'NOT SET'));
+    \App\Utils\Logger::debug('REQUEST_URI: ' . ($_SERVER['REQUEST_URI'] ?? 'NOT SET'));
+    \App\Utils\Logger::debug('PATH_INFO: ' . ($_SERVER['PATH_INFO'] ?? 'NOT SET'));
+    \App\Utils\Logger::debug('REQUEST_METHOD: ' . ($_SERVER['REQUEST_METHOD'] ?? 'NOT SET'));
 }
 
 // Register routes from the centralized configuration (config/routes.php)
@@ -162,21 +121,48 @@ foreach ($routeConfig as $path => $definition) {
 
 // DEBUG: Log des routes POST enregistrées (développement uniquement)
 if ($isDevEnvironment) {
-    error_log('=== POST ROUTES ===');
+    \App\Utils\Logger::debug('=== POST ROUTES ===');
     foreach ($router->getRoutes()['POST'] as $path => $handler) {
-        error_log("POST $path => " . $handler[0] . '::' . $handler[1]);
+        \App\Utils\Logger::debug("POST $path => " . $handler[0] . '::' . $handler[1]);
     }
 }
 
 // Try to match and dispatch the route
 $match = $router->match();
 if ($isDevEnvironment) {
-    error_log('[Router] URI: ' . ($router->getUri()) . ', Method: ' . ($router->getMethod()));
-    error_log('[Router] Match result: ' . var_export($match, true));
+    \App\Utils\Logger::debug('[Router] URI: ' . ($router->getUri()) . ', Method: ' . ($router->getMethod()));
+    \App\Utils\Logger::debug('[Router] Match result: ' . var_export($match, true));
 }
 
 if ($match !== null) {
     [$controllerClass, $action, $params] = $match;
+
+    // CSRF central : toute requete etat-modifiante (POST/PUT/DELETE) doit
+    // presenter un token CSRF de session valide (champ csrf_token ou
+    // en-tete X-CSRF-Token). Les routes marquees 'room_token' => true dans
+    // config/routes.php admettent aussi un room token valide (beacon
+    // pagehide sans session, auditeur sans session active).
+    if (in_array($router->getMethod(), ['POST', 'PUT', 'DELETE'], true)) {
+        $csrfOk = \App\Utils\Csrf::verifyRequest();
+        if (!$csrfOk) {
+            $definition = $routeConfig[$router->getMatchedPath() ?? ''] ?? [];
+            if (!empty($definition['room_token'])) {
+                $csrfOk = \App\Security\RoomTokenManager::validateRoomToken(
+                    (string) ($_POST['ROOMID'] ?? ''),
+                    (string) ($_POST['room_token'] ?? '')
+                );
+            }
+        }
+        if (!$csrfOk) {
+            \App\Utils\Logger::warning('Rejected CSRF-less state-changing request: '
+                . $router->getMethod() . ' ' . $router->getUri()
+                . ' from IP: ' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+            http_response_code(403);
+            header('Content-Type: application/json');
+            echo json_encode(['error' => 'CSRF token validation failed']);
+            exit;
+        }
+    }
 
     // Check that we have a valid controller class
     if (!empty($controllerClass) && class_exists($controllerClass)) {
@@ -191,6 +177,7 @@ if ($match !== null) {
                 // Inject BASE_PATH script only for HTML responses (not for API endpoints)
                 $requestUri = $_SERVER['REQUEST_URI'] ?? '';
                 $isApiRequest = str_starts_with($requestUri, '/keepalive') ||
+                                str_starts_with($requestUri, '/health') ||
                                 str_starts_with($requestUri, '/text/') ||
                                 str_starts_with($requestUri, '/extract/') ||
                                 str_starts_with($requestUri, '/email/') ||
