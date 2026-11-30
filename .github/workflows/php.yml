@@ -94,8 +94,8 @@ jobs:
         id: calc
         run: |
           # Version = tag plus the number of commits since
-          LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.0.0")
-          COMMITS_SINCE=$(git rev-list "${LATEST_TAG}..HEAD" --count)
+          LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v1.0.4")
+          COMMITS_SINCE=$(git rev-list "${LATEST_TAG}.HEAD" --count)
           VERSION="${LATEST_TAG}-${COMMITS_SINCE}"
   
           echo "version=$VERSION" >> $GITHUB_OUTPUT
