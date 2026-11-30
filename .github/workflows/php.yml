@@ -8,29 +8,29 @@ jobs:
     name: Build PHP
     runs-on: ubuntu-latest
 
-#    strategy:
-#      matrix:
-#        php-version: ['8.4']
+    strategy:
+      matrix:
+        php-version: ['8.4']
         
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
- #         php-version: ${{ matrix.php-version }}
-          php-version: 8.4
+          php-version: ${{ matrix.php-version }}
 
           coverage: none
 
       - name: Cache Composer dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v5.1.0
         with:
           path: vendor
           key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
           restore-keys: |
             composer-${{ runner.os }}-
+        
     
       - name: Install dependencies
         run: composer install --no-progress --prefer-dist --optimize-autoloader
@@ -48,7 +48,7 @@ jobs:
           fi
 
       - name: Login to GitHub Container Registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -80,36 +80,34 @@ jobs:
     runs-on: ubuntu-latest
 #    if: github.event_name == 'release'
     needs: build
-    outputs:
-      version: ${{ steps.calc.outputs.version }}  # Expose it to other jobs
   
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0  # Required to count the commits
-
-      - name: Compute the version
-        id: calc
-        run: |
-          # Version = tag plus the number of commits since
-          LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.0.0")
-          COMMITS_SINCE=$(git rev-list "${LATEST_TAG}..HEAD" --count)
-          VERSION="${LATEST_TAG}-${COMMITS_SINCE}"
-  
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "Computed version: $VERSION"
-        
+       
       - name: Download artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8.0.2
         with:
           name: esup-ottis
 
-      - name: Create release
-        uses: softprops/action-gh-release@v2
+#       - name: Create release
+#         uses: softprops/action-gh-release@v2
+#         with:
+#           tag_name: ${{ github.ref_name }}
+#           files: esup-ottis.zip
+#           generate_release_notes: false
+      - name: Create Release
+        # uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd
+        uses: ncipollo/release-action@v1.21.0
         with:
-          tag_name: ${{ github.ref_name }}
-          files: esup-ottis.zip
-          generate_release_notes: false
+          artifacts: esup-ottis.zip
+          makeLatest: true
+          tag: preprod
+#          tag_name: ${{ github.ref_name }}
+          name: preprod
+          generateReleaseNotes: false
+          skipIfReleaseExists: true
 
   publish:
     needs: release
@@ -118,25 +116,25 @@ jobs:
 #    if: github.event_name == 'release'
     steps:
        - name: Checkout source
-         uses: actions/checkout@v4
+         uses: actions/checkout@v7.0.1
 
        - name: Set lowercase image name
          id: vars
          run: |
-            echo "image_name=ghcr.io/${{ github.repository_owner }}/${{ github.event.repository.name }}/ottis:${{ github.ref_name }}" | tr '[:upper:]' '[:lower:]' >> $GITHUB_OUTPUT
+            echo "image_name=ghcr.io/${{ github.repository_owner }}/${{ github.event.repository.name }}/ottis:latest" | tr '[:upper:]' '[:lower:]' >> $GITHUB_OUTPUT
 
        - name: Set up Docker Buildx
-         uses: docker/setup-buildx-action@v3
+         uses: docker/setup-buildx-action@v4.4.1
 
        - name: Login to GitHub Container Registry
-         uses: docker/login-action@v3
+         uses: docker/login-action@v4.8.0
          with:
            registry: ghcr.io
            username: ${{ github.actor }}
            password: ${{ secrets.GITHUB_TOKEN }}
 
        - name: Build and push Docker image
-         uses: docker/build-push-action@v5
+         uses: docker/build-push-action@v7.4.0
          with:
             context: .
             file: ./Dockerfile
