@@ -29,8 +29,16 @@ if (file_exists($autoloadPath)) {
         \App\Core\Bootstrap::run();
     } catch (\Exception $e) {
         \App\Utils\Logger::error('Bootstrap failed: ' . $e->getMessage());
-        // Continue en cas d'erreur (ex. CAS non configure : la barriere
-        // de controle CAS plus bas renverra 403 sur les routes protegees)
+        // Fail-closed : sans Bootstrap, CasAuthenticator n'a pas pu
+        // executer la barriere CAS ; on refuse les routes protegees
+        // plutot que de continuer sans controle d'acces.
+        $failedPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        if ($failedPath === '/' || $failedPath === '/conference' || str_starts_with($failedPath, '/conference/')) {
+            http_response_code(403);
+            echo '<h1>Accès interdit</h1><p>Le service est momentanément indisponible.</p>';
+            exit;
+        }
+        // Les autres routes (auditor, API publiques) continuent comme avant.
     }
 } else {
     // Fallback for development without Composer
@@ -67,55 +75,6 @@ if (!empty($appConfig['matomo_url'])) {
 }
 $matomoCsp = $matomoHost !== '' ? ' https://' . $matomoHost : '';
 header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net{$matomoCsp}; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com; img-src 'self' data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; font-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://app.wooclap.com{$matomoCsp}; frame-src https://app.wooclap.com; worker-src 'self' blob:;");
-
-$casConfigPath = APP_ROOT . '/config/cas.php';
-$casConfig = [];
-if (file_exists($casConfigPath)) {
-    $loadedConfig = require $casConfigPath;
-    if (is_array($loadedConfig)) {
-        $casConfig = $loadedConfig;
-    }
-}
-$casEnabled = (bool) ($casConfig['enabled'] ?? false);
-
-$currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-$isProtectedRoute = $currentPath === '/' || $currentPath === '/conference' || str_starts_with($currentPath, '/conference/');
-$isAuditorRoute = $currentPath === '/auditor' || str_starts_with($currentPath, '/auditor/');
-
-if ($casEnabled && $isProtectedRoute) {
-    $casUser = $_SESSION['cas_user'] ?? null;
-    $casAttributes = $_SESSION['cas_attributes'] ?? [];
-
-    $affiliations = $casAttributes['eduPersonAffiliation'] ?? ($casAttributes['eduPersonPrimaryAffiliation'] ?? []);
-    if (!is_array($affiliations)) {
-        $affiliations = [$affiliations];
-    }
-
-    $allowedAffiliations = ['faculty', 'staff', 'employee', 'teacher'];
-    $hasAuthorizedAffiliation = false;
-
-    foreach ($affiliations as $affiliation) {
-        if ($affiliation === null || $affiliation === '') {
-            continue;
-        }
-
-        $normalizedAffiliation = strtolower(trim((string) $affiliation));
-        if (in_array($normalizedAffiliation, $allowedAffiliations, true)) {
-            $hasAuthorizedAffiliation = true;
-            break;
-        }
-    }
-
-    if (empty($casUser) || !$hasAuthorizedAffiliation) {
-        http_response_code(403);
-        echo '<h1>Accès interdit</h1><p>Cette zone est réservée au personnel et aux enseignants.</p>';
-        exit;
-    }
-}
-
-if ($casEnabled && $isAuditorRoute) {
-    // Route publique : accès libre, sans CAS.
-}
 
 // Fix for path preservation through Apache rewrite using PATH_INFO
 $pathInfo = $_SERVER['PATH_INFO'] ?? '';
