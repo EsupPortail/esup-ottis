@@ -110,7 +110,7 @@ jobs:
 #          tag_name: ${{ github.ref_name }}
 #          name: preprod
           generateReleaseNotes: false
-          skipIfReleaseExists: true
+          skipIfReleaseExists: false
 
   publish:
     needs: release
