@@ -16,7 +16,7 @@
 // ============================================================================
 const initialState = {
   // --- État partagé conference ↔ auditor ---
-  ToSay: [],
+  ToSay: {},
   ToTranslate: [],
   ToTranslate2: [],
   AllPhrases: {},

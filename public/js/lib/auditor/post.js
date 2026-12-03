@@ -15,6 +15,7 @@ import {
   setDiscoursRate,
 } from '../state/shared.js';
 import { setLanguageOutput } from '../language/management.js';
+import { AllOutputVoices } from '../language/state.js';
 import { setBuiltinVoice } from '../state/auditor.js';
 import { rebuildOutputForLanguage } from './translation.js';
 import { updateSpeechVersion } from './seg.js';
@@ -121,6 +122,18 @@ export function refreshSpeed() {
 // ============================================================================
 
 /**
+ * @summary Met a jour la voix de sortie de l'auditor dans le store.
+ * Utilise l'objet voix fourni par speechSynthesis.getVoices() (ou l'entree
+ * textonly) : un objet factice { lang } leve une TypeError dans
+ * utterance.voice, silencieusement avalee par le try/catch de CompleteSpeech.
+ * @param {string} value - Valeur du select (lang de la voix ou code langue)
+ */
+function setAuditorOutputVoice(value) {
+  const voice = AllOutputVoices.find((v) => (v.id && v.id === value) || v.lang === value);
+  setBuiltinVoice(voice || { lang: value, textonly: true });
+}
+
+/**
  * @summary Apply the language chosen in dialog-choose and close the dialog
  * @param {HTMLDialogElement} dialogChoose - Le pop-up de choix de langue
  * @param {HTMLSelectElement} dialogChooseSelect - Le select #VoiceOutputchoose
@@ -133,7 +146,7 @@ function applyChosenLanguage(dialogChoose, dialogChooseSelect) {
   if (voiceOutputSelect && voiceOutputSelect.value) {
     setLanguageOutput(voiceOutputSelect.value);
     // Also update the store for consistency with translation logic
-    setBuiltinVoice({ lang: voiceOutputSelect.value });
+    setAuditorOutputVoice(voiceOutputSelect.value);
     // RGAA 8.4 : langue du contenu affiche (sous-titres et discours traduit)
     const fixedTitle = document.getElementById('fixed-title');
     if (fixedTitle) fixedTitle.setAttribute('lang', voiceOutputSelect.value);
@@ -222,7 +235,7 @@ function initializePost() {
   if (voiceOutputSelect) {
     voiceOutputSelect.addEventListener('change', () => {
       setLanguageOutput(voiceOutputSelect.value);
-      setBuiltinVoice({ lang: voiceOutputSelect.value });
+      setAuditorOutputVoice(voiceOutputSelect.value);
       // RGAA 8.4 : langue du contenu affiche (sous-titres et discours traduit)
       const fixedTitle = document.getElementById('fixed-title');
       if (fixedTitle) fixedTitle.setAttribute('lang', voiceOutputSelect.value);
