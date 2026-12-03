@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Utils\Logger;
+use App\Utils\Paths;
 use App\Utils\PPTXNotesExtractor;
 
 if (!defined('APP_ROOT')) {
@@ -22,7 +23,7 @@ class ExtractController extends BaseController
     protected function initialize(): void
     {
         parent::initialize();
-        $this->tmpDir = sys_get_temp_dir() . '/ottis/';
+        $this->tmpDir = Paths::tmpDir() . '/';
     }
 
     /**
@@ -180,15 +181,10 @@ class ExtractController extends BaseController
 
             // Generate HTML with notes and images
             $randompath = md5(gmdate('U'));
-            $workDir = sys_get_temp_dir() . '/' . $randompath;
-
-            // Créer un répertoire temporaire
-            if (!file_exists($workDir)) {
-                mkdir($workDir, 0777, true);
-            }
+            $workDir = Paths::workDir($randompath);
             $imagesDir = $workDir . '/images';
             if (!file_exists($imagesDir)) {
-                mkdir($imagesDir, 0777, true);
+                mkdir($imagesDir, 0775, true);
             }
 
             // Extraire les notes
@@ -261,7 +257,9 @@ class ExtractController extends BaseController
 
                 if ($extension === 'odp') {
                     // Convertir ODP en PPTX via LibreOffice
-                    $tempDir = sys_get_temp_dir();
+                    // Répertoire dédié par requête : le glob ci-dessous ne
+                    // peut pas ramasser le .pptx d'une conversion concurrente
+                    $tempDir = Paths::workDir('odp_' . getmypid());
 
                     $cmd = 'soffice --headless --convert-to pptx ' . escapeshellarg($tmp_file) . ' --outdir ' . escapeshellarg($tempDir) . ' 2>/dev/null';
                     exec($cmd, $output, $return);
@@ -353,7 +351,7 @@ class ExtractController extends BaseController
 
         // Assurer que le répertoire tmp existe et est accessible en écriture
         if (!is_dir($this->tmpDir)) {
-            if (!mkdir($this->tmpDir, 0777, true)) {
+            if (!mkdir($this->tmpDir, 0775, true)) {
                 $this->jsonResponse([
                     'status' => 'error',
                     'message' => 'Impossible de créer le répertoire temporaire'

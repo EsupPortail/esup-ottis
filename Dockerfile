@@ -26,9 +26,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends libreoffice-cor
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-#RUN mkdir -p /var/www/html/public/uploads /var/www/html/public/logs \
-#    && chmod -R 775 /var/www/html/public/uploads /var/www/html/public/logs \
-#    && chown -R www-data:www-data /var/www/html/public/uploads /var/www/html/public/logs
+# Répertoires externes :
+# - /var/log/ottis : logs applicatifs (défaut OTTIS_LOG_DIR en production)
+# - /tmp/ottis     : fichiers éphémères (présentations, caches, conversions)
+RUN mkdir -p /var/log/ottis /tmp/ottis \
+    && chown -R www-data:www-data /var/log/ottis /tmp/ottis
 
 # Code de l'application
 COPY . /var/www/html/

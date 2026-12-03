@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Service\TokenConfigService;
+use App\Utils\Paths;
 
 /**
  * HealthController - Endpoint de supervision du service OTTIS
@@ -25,9 +26,11 @@ class HealthController extends BaseController
     private const REQUIRED_EXTENSIONS = ['curl', 'dom', 'simplexml', 'xmlreader', 'xmlwriter', 'zip', 'mbstring', 'fileinfo', 'ctype'];
 
     /**
-     * Repertoires de travail requis au deploiement (inscriptibles)
+     * Repertoires de travail applicatifs restant dans l'arborescence
+     * (etat de salle : tokens, transcriptions, chat). Les fichiers
+     * ephemer (/tmp/ottis) sont verifies par checkTempDir().
      */
-    private const STORAGE_DIRS = ['tmp', 'uploads', 'logs'];
+    private const STORAGE_DIRS = ['tmp'];
 
     /**
      * Une sonde de supervision ne doit pas poser de cookie de session.
@@ -43,7 +46,7 @@ class HealthController extends BaseController
         $checks = [
             'php' => $this->checkPhp(),
             'extensions' => $this->checkExtensions(),
-#            'storage' => $this->checkStorage(),
+            'storage' => $this->checkStorage(),
             'tempdir' => $this->checkTempDir(),
             'translation' => $this->checkTranslation(),
             'imagick' => $this->checkImagick(),
@@ -123,7 +126,7 @@ class HealthController extends BaseController
             }
         }
         if ($problems === []) {
-            return ['status' => 'ok', 'detail' => 'tmp/, uploads/, logs/ presents et inscriptibles'];
+            return ['status' => 'ok', 'detail' => 'tmp/ present et inscriptible'];
         }
         return ['status' => 'fail', 'detail' => implode(' ; ', $problems)];
     }
@@ -135,8 +138,8 @@ class HealthController extends BaseController
      */
     protected function checkTempDir(): array
     {
-        $dir = rtrim(sys_get_temp_dir(), '/') . '/ottis';
-        if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+        $dir = Paths::tmpDir();
+        if (!is_dir($dir)) {
             return ['status' => 'fail', 'detail' => 'impossible de creer ' . $dir];
         }
         if (!is_writable($dir)) {
