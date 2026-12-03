@@ -47,7 +47,6 @@
 | **Git** | 2.x | Contrôle de version | `sudo apt install git` |
 | **Make** | 4.x | Exécution des tâches | `sudo apt install make` |
 | **LibreOffice** | 7.x | **Requis** : conversion PPTX → PDF et ODP → PPTX (`soffice --headless`) | `sudo apt install libreoffice` |
-| **curl** (CLI) | 7.x | **Requis** : sonde de supervision `scripts/check_ottis.sh` (interrogation de la route `/health`) | `sudo apt install curl` |
 | **ImageMagick** | 6.x ou 7.x | **Optionnel** : fallback PDF → Images si l'extension PHP `imagick` est absente | `sudo apt install imagemagick` |
 
 ### Serveur Web
@@ -407,19 +406,6 @@ php public/index.php
     des extractions).
   - Le daemon cron recharge `/etc/cron.d/` automatiquement : aucun restart
     nécessaire après création du fichier.
-- Mettre en place la supervision du service — une sonde NRPE est fournie dans
-  [`scripts/check_ottis.sh`](scripts/check_ottis.sh) :
-  ```bash
-  chmod +x /srv/ottis/scripts/check_ottis.sh
-  ```
-  - Elle interroge `GET /health` (route publique, sans CAS ni session, sans
-    appel externe, sans secret exposé). Codes de retour NRPE : `0` OK (status
-    `ok`), `1` WARNING (status `degraded` : dépendances optionnelles absentes,
-    ex. LibreOffice), `2` CRITICAL (503 : échec d'un check critique — stockage,
-    tokens de traduction, extensions PHP — ou service injoignable).
-  - L'URL est paramétrable : premier argument ou variable `CHECK_OTTIS_URL`
-    (défaut `http://localhost/health`). Exemple d'intégration NRPE :
-    `command[check_ottis]=/srv/ottis/scripts/check_ottis.sh`.
 
 ---
 
@@ -657,7 +643,7 @@ Pour des questions sur :
 
 | Métrique | Valeur |
 |----------|--------|
-| Version | 1.0.6 |
+| Version | 1.0.7 |
 | Langues supportées | 100+ |
 | Contrôleurs | 8 |
 | Services | 10 |
