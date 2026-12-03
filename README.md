@@ -643,7 +643,7 @@ Pour des questions sur :
 
 | Métrique | Valeur |
 |----------|--------|
-| Version | 1.0.7 |
+| Version | 1.0.8 |
 | Langues supportées | 100+ |
 | Contrôleurs | 8 |
 | Services | 10 |
