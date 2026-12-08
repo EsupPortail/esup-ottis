@@ -99,6 +99,7 @@ if (isset($isAuditorPage) && $isAuditorPage) {
 }
 ?>
 <body class="<?php echo implode(' ', $bodyClasses); ?>" <?php echo isset($onloadScripts) ? 'onload="' . htmlspecialchars($onloadScripts, ENT_QUOTES) . '"' : ''; ?>>
+    <a href="#main-content" class="skip-link translate" data-key="nav.skipToContent">Aller au contenu principal</a>
     <header class="ottis-header">
         <nav class="ottis-nav" aria-label="Navigation principale">
             <div class="ottis-nav__brand">
@@ -110,7 +111,7 @@ if (isset($isAuditorPage) && $isAuditorPage) {
                 </a>
             </div>
 
-            <menu class="ottis-nav__menu">
+            <menu class="ottis-nav__menu" role="list">
                 <?php if (!empty($appConfig['contact_email'])): ?>
                 <li>
                     <a href="mailto:<?php echo $this->escape($appConfig['contact_email']); ?>">
@@ -136,7 +137,7 @@ if (isset($isAuditorPage) && $isAuditorPage) {
                 <?php endif; ?>
                 <li id="language_element">
                     <label class="ottis-language" for="language-select">
-                        <select id="language-select">
+                        <select id="language-select" aria-label="Langue de l'interface" data-aria-key="nav.languageSelect">
                             <option value="fr" <?php echo isset($language) && $language === 'fr' ? 'selected' : ''; ?>>FR</option>
                             <option value="en" <?php echo isset($language) && $language === 'en' ? 'selected' : ''; ?>>EN</option>
                         </select>
@@ -145,12 +146,12 @@ if (isset($isAuditorPage) && $isAuditorPage) {
             </menu>
         </nav>
 
-        <div id="firefox-warning" class="alert-banner" role="alert">
+        <div id="firefox-warning" class="alert-banner">
             <p class="translate" data-key="index.alertBrowser">Vous utilisez un navigateur non supporté. Certaines fonctionnalités peuvent ne pas s'afficher correctement. Nous vous recommandons d'utiliser <strong>Chrome ou Edge</strong> pour une expérience optimale.</p>
         </div>
     </header>
 
-    <main class="ottis-main">
+    <main id="main-content" class="ottis-main">
         <?php echo $content; ?>
     </main>
 

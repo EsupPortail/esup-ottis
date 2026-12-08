@@ -47,7 +47,6 @@
 | **Git** | 2.x | Contrôle de version | `sudo apt install git` |
 | **Make** | 4.x | Exécution des tâches | `sudo apt install make` |
 | **LibreOffice** | 7.x | **Requis** : conversion PPTX → PDF et ODP → PPTX (`soffice --headless`) | `sudo apt install libreoffice` |
-| **curl** (CLI) | 7.x | **Requis** : sonde de supervision `scripts/check_ottis.sh` (interrogation de la route `/health`) | `sudo apt install curl` |
 | **ImageMagick** | 6.x ou 7.x | **Optionnel** : fallback PDF → Images si l'extension PHP `imagick` est absente | `sudo apt install imagemagick` |
 
 ### Serveur Web
@@ -331,16 +330,19 @@ php public/index.php
 - Utiliser **Apache** avec le `.htaccess` fourni
 - Configurer les permissions :
   ```bash
-  mkdir -p tmp/ uploads/ logs/
+  mkdir -p tmp/ logs/
   chown -R www-data:www-data .
   chmod -R 755 .
-  chmod -R 775 tmp/ uploads/ logs/
+  chmod -R 775 tmp/ logs/
   chmod 640 tables/tokens.json
+  # Répertoires externes (défauts production/staging, cf. .env.example)
+  mkdir -p /var/log/ottis /tmp/ottis
+  chown -R www-data:www-data /var/log/ottis /tmp/ottis
   ```
 - `tables/tokens.json` porte les clés API des traducteurs : `640` uniquement (créé en `775` par défaut si vous passez par `cp` + éditeur) — lisible seulement par le propriétaire et le groupe FPM, jamais par les autres utilisateurs du serveur.
 - Activer la rotation des logs — créer `/etc/logrotate.d/ottis` :
   ```
-  /srv/ottis/logs/*.log {
+  /var/log/ottis/*.log {
       su www-data www-data
       daily
       rotate 90
@@ -373,47 +375,37 @@ php public/index.php
     Monolog garde ses fichiers ouverts pendant l'exécution, exactement comme
     FPM avec `fpm-error.log`.
 
-- Surveiller les bons fichiers : tous les logs applicatifs passent par Monolog
-  (`config/logging.php`) et ne sont jamais écrits directement dans
-  `fpm-error.log`.
-  - **Production** : `logs/app.log` (niveau WARNING et au-dessus) et
-    `logs/errors.log` (ERROR et au-dessus) — c'est là que remontent les échecs
-    CAS, les rejets d'upload, les événements de sécurité (CSRF, tokens de
-    salle) et les erreurs d'extraction.
+- Sortie standard : tous les environnements émettent leurs logs sur la
+  sortie standard (`php://stdout`, cf. `config/logging.php`) — collectée par
+  le superviseur de processus (docker logs, systemd, ou l'error_log FPM
+  avec `catch_workers_output`).
+- Fichiers applicatifs : Monolog écrit dans `OTTIS_LOG_DIR` si définie,
+  sinon `/var/log/ottis` en production/staging et `logs/` du projet en
+  développement.
+  - **Production** : `/var/log/ottis/app.log` (niveau WARNING et au-dessus) et
+    `/var/log/ottis/errors.log` (ERROR et au-dessus) — c'est là que remontent
+    les échecs CAS, les rejets d'upload, les événements de sécurité (CSRF,
+    tokens de salle) et les erreurs d'extraction.
   - **Développement** : `logs/dev.log` (DEBUG — traces détaillées upload,
     chat, traduction, routeur) et `logs/dev-errors.log`.
-  - `logs/fpm-error.log` ne reçoit plus que les erreurs PHP natives de FPM
-    (fatales, warnings, deprecated) : ce n'est plus là que se diagnostique le
+  - Les erreurs PHP natives de FPM (fatales, warnings, deprecated) restent
+    dans l'`error_log` du pool : ce n'est pas là que se diagnostique le
     fonctionnement applicatif.
 - Mettre en place le nettoyage quotidien des fichiers temporaires — créer
   `/etc/cron.d/ottis` :
   ```cron
   # Nettoyage quotidien des fichiers temporaires OTTIS
-  0 4 * * * www-data find /srv/ottis/tmp /srv/ottis/uploads /tmp/ottis /tmp/ottis_uploads /tmp/ottis_tokens -mindepth 1 -delete
+  0 4 * * * www-data find /srv/ottis/tmp /tmp/ottis -mindepth 1 -delete
   ```
   - Passage à 4 h du matin, hors heures de cours. Répertoires couverts :
-    `/srv/ottis/tmp/` (présentations `pres_*`, transcripts `Link_{roomId}`,
-    état des salles `room_alive_*`, `room_token_*` — recréés par les
-    heartbeat à la prochaine utilisation) ; `/srv/ottis/uploads/`
-    (journal `upload_log.txt`) ; `/tmp/ottis/` (caches de sous-titres et traductions
-    `VerylastSub_*`, `PartialSub_*`, `FinalSub_*`) ; `/tmp/ottis_uploads/` et
-    `/tmp/ottis_tokens/` (répertoires de repli, utilisés seulement si
-    `/srv/ottis/tmp` n'est pas inscriptible).
+    `/srv/ottis/tmp/` (état des salles : `Link_{roomId}`,
+    `LinkQuestions_{roomId}`, `room_alive_*`, `room_token_*` — recréés par les
+    heartbeat à la prochaine utilisation) ; `/tmp/ottis/` (présentations
+    `pres_*` uploadées, caches de sous-titres et traductions
+    `VerylastSub_*`, `PartialSub_*`, `FinalSub_*`, répertoires de travail
+    des extractions).
   - Le daemon cron recharge `/etc/cron.d/` automatiquement : aucun restart
     nécessaire après création du fichier.
-- Mettre en place la supervision du service — une sonde NRPE est fournie dans
-  [`scripts/check_ottis.sh`](scripts/check_ottis.sh) :
-  ```bash
-  chmod +x /srv/ottis/scripts/check_ottis.sh
-  ```
-  - Elle interroge `GET /health` (route publique, sans CAS ni session, sans
-    appel externe, sans secret exposé). Codes de retour NRPE : `0` OK (status
-    `ok`), `1` WARNING (status `degraded` : dépendances optionnelles absentes,
-    ex. LibreOffice), `2` CRITICAL (503 : échec d'un check critique — stockage,
-    tokens de traduction, extensions PHP — ou service injoignable).
-  - L'URL est paramétrable : premier argument ou variable `CHECK_OTTIS_URL`
-    (défaut `http://localhost/health`). Exemple d'intégration NRPE :
-    `command[check_ottis]=/srv/ottis/scripts/check_ottis.sh`.
 
 ---
 
@@ -458,7 +450,6 @@ php public/index.php
 │   │   └── *.js            # Points d'entrée (auditor-init.js, conference-init.js)
 │   ├── lang/               # Fichiers de traduction JSON
 │   ├── styles/            # Feuilles de style CSS
-│   └── uploads/            # Fichiers uploadés
 │
 ├── src/                    # Code source PHP (PSR-4: App\\)
 │   ├── Controller/          # Contrôleurs MVC (BaseController + 8 contrôleurs métier)
@@ -498,9 +489,8 @@ php public/index.php
 │
 ├── scripts/                 # Scripts shell
 ├── tools/                   # Outils de développement
-├── tmp/                    # Fichiers temporaires
-├── logs/                   # Logs applicatifs
-└── uploads/                # Fichiers uploadés
+├── tmp/                    # État des salles (tokens, transcriptions, chat)
+└── logs/                   # Logs applicatifs (développement)
 ```
 
 ---
@@ -543,7 +533,7 @@ Points clés :
 
 - Le partiel n'écrit que dans les zones sous-titres transitoires (`#fixed-title`, `#titre`) : le notebook et l'output de la vue Transcription restent alimentés uniquement par les lignes finalisées.
 - Les lignes finalisées empruntent un chemin distinct : `/text/save` -> `tmp/Link_{roomId}`, lues par le poll `/text/read` (2 s) ; elles remplacent le partiel à la fin de chaque phrase.
-- Les fichiers ne sont pas tous au même endroit : `VerylastSub_{roomId}`, `PartialSub_{roomId}_{lang}` et `FinalSub_{roomId}_{lang}` vivent dans `sys_get_temp_dir()/ottis/` (répertoire système), `Link_{roomId}` dans `tmp/` du projet. Toute nouvelle lecture/écriture doit viser le bon répertoire.
+- Les fichiers ne sont pas tous au même endroit : `VerylastSub_{roomId}`, `PartialSub_{roomId}_{lang}` et `FinalSub_{roomId}_{lang}` vivent dans `/tmp/ottis/` (résolu par `App\Utils\Paths`, purgé au redémarrage), `Link_{roomId}` dans `tmp/` du projet (état de salle, survit au redémarrage). Toute nouvelle lecture/écriture éphémère doit passer par `App\Utils\Paths`.
 - Cache de traduction par langue (`/tmp/ottis/`, partagé entre tous les clients d'une même langue) : `PartialSub_{roomId}_{lang}` conserve le partiel courant traduit (clé = empreinte md5 du texte source), `FinalSub_{roomId}_{lang}` accumule les lignes finalisées traduites (`lineid;texte` pour l'auditeur qui traduit, `C;texte` pour la conférence). `readTranscriptSub` rejoue cet historique à un auditor arrivant en cours de séance. Les fichiers `Translated_{roomId}` et `Verylast_{roomId}` sont retirés.
 
 ---
@@ -653,7 +643,7 @@ Pour des questions sur :
 
 | Métrique | Valeur |
 |----------|--------|
-| Version | 1.0.4 |
+| Version | 1.0.8 |
 | Langues supportées | 100+ |
 | Contrôleurs | 8 |
 | Services | 10 |

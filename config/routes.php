@@ -118,6 +118,15 @@ return [
         'methods' => ['GET', 'POST']
     ],
 
+    // Servage des présentations uploadées (/tmp/ottis/uploads) : validation
+    // du nom de fichier et confinement du chemin dans UploadController::read()
+    '/upload/read/{file}' => [
+        'controller' => \App\Controller\UploadController::class,
+        'action' => 'read',
+        'methods' => ['GET'],
+        'params' => ['file']
+    ],
+
     // =========================================================================
     // API Endpoints - Text Processing
     // =========================================================================
