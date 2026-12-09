@@ -252,7 +252,7 @@ CAS_CERT_PATH=/etc/ssl/certs/ca-certificates.crt  # CA pour la validation TLS (r
 - Contournement du CAS en développement : `APP_ENV=dev` ou `APP_ENV=local`, ou `dev_mode = true` dans `config/cas.php` (utilisateur factice `ottis-dev-user`). NB : `APP_ENV=development` ne contourne pas le CAS.
 
 - **Routes protégées** (CAS obligatoire) : `/`, `/conference`, `/conference/{roomId}`
-- **Routes publiques** (sans CAS) : `/auditor`, `/auditor/{roomId}`
+- **Routes publiques** (sans CAS) : `/auditor`, `/auditor/{roomId}`, `/languages` (API)
   (`/subtitles` : alias de compatibilité, redirection 302 vers `/auditor`)
 - **Filtrage par affiliation** : l'accès aux zones protégées exige une affiliation `eduPersonAffiliation` parmi `faculty`, `staff`, `employee`, `teacher`, `affiliate` (sinon HTTP 403). `affiliate` correspond notamment à un prestataire, à condition que le CAS renvoie exactement cette valeur.
 - **Persistance de session** : la session PHP dure 8 h (cookie dédié) et est maintenue active pendant une conférence par un appel périodique à `/keepalive` (toutes les 10 minutes) ; si une reconnexion CAS devient nécessaire, elle est transparente (nettoyage du ticket, retour automatique à la page d'origine, salle conservée).
@@ -452,7 +452,7 @@ php public/index.php
 │   ├── styles/            # Feuilles de style CSS
 │
 ├── src/                    # Code source PHP (PSR-4: App\\)
-│   ├── Controller/          # Contrôleurs MVC (BaseController + 8 contrôleurs métier)
+│   ├── Controller/          # Contrôleurs MVC (BaseController + 9 contrôleurs métier)
 │   ├── Core/                # Bootstrap applicatif
 │   │   └── Bootstrap.php    # Erreurs -> .env -> session 8h -> CAS -> CSRF
 │   ├── Error/               # Gestion des erreurs
@@ -461,7 +461,7 @@ php public/index.php
 │   │   ├── CasAuthenticator.php  # Authentification CAS
 │   │   └── RoomTokenManager.php  # Tokens par salle
 │   ├── Service/             # Services
-│   │   └── Router.php, TranslationService.php, NotebookService.php, ... (10 services métier)
+│   │   └── Router.php, TranslationService.php, NotebookService.php, ... (11 services métier)
 │   └── Utils/               # Utilitaires
 │       ├── Csrf.php, Logger.php, Sanitizer.php, Validator.php
 │       └── PPTXNotesExtractor.php, ... (extracteurs PPTX)
@@ -643,11 +643,11 @@ Pour des questions sur :
 
 | Métrique | Valeur |
 |----------|--------|
-| Version | 1.0.8 |
+| Version | 1.0.9 |
 | Langues supportées | 100+ |
-| Contrôleurs | 8 |
-| Services | 10 |
-| Tests unitaires PHP | 113 tests (13 fichiers) |
+| Contrôleurs | 9 |
+| Services | 11 |
+| Tests unitaires PHP | 119 tests (14 fichiers) |
 | Tests JavaScript | 20 fichiers |
 | Dépendances PHP | 4 (production) + 3 (dev) |
 | Dépendances JS | 13 (dev) + 2 (tests) |
