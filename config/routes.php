@@ -33,6 +33,11 @@ return [
         'action' => 'index',
         'methods' => ['GET']
     ],
+    '/languages' => [
+        'controller' => \App\Controller\LanguageController::class,
+        'action' => 'index',
+        'methods' => ['GET']
+    ],
     '/conference' => [
         'controller' => \App\Controller\ConferenceController::class,
         'action' => 'index',

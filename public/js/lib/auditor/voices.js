@@ -5,13 +5,21 @@ import { getSupportedLanguages } from '../state/shared.js';
  */
 
 import { AllOutputVoices, TLangInput } from '../language/state.js';
+import { getEngineLanguages } from '../language/engine.js';
 import { safeSetTimeout } from '../utils/cleanup.js';
 
 /**
  * @summary Fill the select VoiceOutput field
+ *
+ * Base : langues cibles du traducteur configure (GET /languages). Chaque
+ * langue est placee dans le groupe « Sous-titres et synthese vocale » si
+ * l'appareil dispose d'une voix correspondante (speechSynthesis), sinon dans
+ * « Sous-titres seuls ». Repli historique (voix du navigateur + CSV) si
+ * /languages est indisponible.
+ *
  * @param {string} selectname - Select element name (default: 'VoiceOutput')
  */
-function PopulateVoicesOut(selectname = 'VoiceOutput') {
+export async function PopulateVoicesOut(selectname = 'VoiceOutput') {
   const select = _(selectname);
   if (!select) return;
 
@@ -19,9 +27,52 @@ function PopulateVoicesOut(selectname = 'VoiceOutput') {
   while (select.firstChild) {
     select.removeChild(select.firstChild);
   }
+
+  const voices = speechSynthesis.getVoices();
+  const engineLanguages = await getEngineLanguages();
+
+  if (engineLanguages) {
+    const withVoice = document.createElement('optgroup');
+    withVoice.label = 'Subtitles and voice synthesis';
+    const textOnly = document.createElement('optgroup');
+    textOnly.label = 'Subtitles only (no voice synthesis)';
+
+    engineLanguages.forEach((entry) => {
+      const base = entry.code.substr(0, 2).toLowerCase();
+      const voice =
+        voices.find((v) => v.lang && v.lang.toLowerCase() === entry.code.toLowerCase()) ||
+        voices.find((v) => v.lang && v.lang.substr(0, 2).toLowerCase() === base);
+      const opt = document.createElement('option');
+      opt.value = entry.code;
+      if (voice) {
+        // Associer la valeur du menu au code du moteur (traduction), tout en
+        // conservant l'objet voix reel utilise par la synthese
+        voice.id = entry.code;
+        voice.textonly = false;
+        AllOutputVoices.push(voice);
+        opt.textContent = entry.label || `${entry.code} ${entry.name}`;
+        if (base === (navigator.language || '').substr(0, 2).toLowerCase()) {
+          opt.selected = true;
+        }
+        withVoice.appendChild(opt);
+      } else {
+        AllOutputVoices.push({
+          id: entry.code,
+          lang: entry.code,
+          textonly: true,
+        });
+        opt.textContent = entry.label || `${entry.code} ${entry.name}`;
+        textOnly.appendChild(opt);
+      }
+    });
+
+    if (withVoice.firstChild) select.appendChild(withVoice);
+    if (textOnly.firstChild) select.appendChild(textOnly);
+    return;
+  }
+
   const optgroup = document.createElement('optgroup');
   optgroup.label = 'Voice and text translation';
-  const voices = speechSynthesis.getVoices();
   // Voices in english first
   for (let i = 0; i < voices.length; i++) {
     if (
@@ -181,9 +232,10 @@ export function PopulateVoicesInSub() {
 /**
  * @summary InitVoices is executed when the HTML page is loaded.
  */
-function InitVoices() {
-  PopulateVoicesOut();
-  PopulateVoicesOut('VoiceOutputchoose');
+async function InitVoices() {
+  // Attendre le remplissage des menus avant d'ouvrir le pop-up de langue
+  await PopulateVoicesOut();
+  await PopulateVoicesOut('VoiceOutputchoose');
   // Ouvrir le pop-up de sélection de langue maintenant que les voix sont chargées
   if (typeof window.openLanguageDialog === 'function') {
     window.openLanguageDialog();
