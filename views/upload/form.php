@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo $this->escape($pageTitle ?? 'Upload Presentation'); ?></title>
     <link rel="icon" type="image/png" href="/images/favicon.svg">
-    <link rel="stylesheet" href="./styles/index.css">
+    <link rel="stylesheet" href="/styles/index.css">
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
     <script type="module" src="/js/lib/i18n.js"></script>
