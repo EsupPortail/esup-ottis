@@ -18,7 +18,10 @@ if (!function_exists('ottis_asset_url')) {
         $file = dirname(__DIR__, 2) . '/public/' . $relative;
         if (is_file($file)) {
             $separator = strpos((string) $url, '?') === false ? '?' : '&';
-            return $url . $separator . 'v=' . filemtime($file);
+            // URL racine-absolute : un chemin relatif serait resolu par le
+            // navigateur contre le repertoire de la page courante et
+            // casserait sur les URL imbriquees (/conference/close, /auditor/{id}...)
+            return '/' . $relative . $separator . 'v=' . filemtime($file);
         }
         return $url;
     }
@@ -71,7 +74,7 @@ $appConfig = require (defined('APP_ROOT') ? APP_ROOT : dirname(__DIR__, 2)) . '/
     // La balise doit charger la MEME URL, sinon le module est instancie deux fois
     // (double passe de traduction). Pas de cache-busting (?v=) ici pour cette raison.
 ?>
-    <script type="module" src="./js/lib/i18n.js"></script>
+    <script type="module" src="/js/lib/i18n.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
     <?php if (!empty($appConfig['matomo_url']) && !empty($appConfig['matomo_site_id'])): ?>
     <script src="<?php echo ottis_asset_url('./js/lib/analytics.js'); ?>"></script>

@@ -4,9 +4,6 @@ import { _, get } from '../dom/selector.js';
 import { openDialog } from '../dom/dialog.js';
 import { safeSetTimeout } from '../utils/cleanup.js';
 
-import { setCurrentPresentation, setCurrentDiscours } from '../state/conference.js';
-import * as logger from '../utils/logger.js';
-
 /** @module conference/utils */
 
 export function myalert(ch) {
@@ -18,90 +15,6 @@ export function myalert(ch) {
 export function getNotebookContent(elementId) {
   const el = get(elementId);
   return el ? `${el.innerHTML.replace(/<br\/?>$/, '').substring(0, 100)}...` : 'N/A';
-}
-
-export function formateresponse(datatxt, editable = true) {
-  let data;
-  try {
-    data = JSON.parse(datatxt);
-  } catch (e) {
-    logger.error('Failed to parse JSON:', e, datatxt);
-    return '<pre>Error: Invalid JSON response. Check server output.</pre>';
-  }
-  if (data && typeof data === 'object' && !Array.isArray(data) && data.error) {
-    logger.error('Server returned error object:', data);
-    return `<pre>Error: ${data.error || 'Unknown error'}${data.details ? `\nDetails: ${data.details}` : ''}</pre>`;
-  }
-  if (!Array.isArray(data)) {
-    logger.error('Unexpected response format:', data);
-    return '<pre>Error: Unexpected response format from server.</pre>';
-  }
-  const currentPresentation = [];
-  setCurrentPresentation(currentPresentation);
-  setCurrentDiscours(0);
-  // alert(datatxt);
-  let res = '';
-  // logger.debug(data);
-  for (let i = 0; i < data.length; i++) {
-    const slide = data[i];
-    let txtnotes = '';
-    for (let j = 0; j < slide.Notes.length; j++) {
-      if (
-        slide.Notes[j].indexOf('[forward]') >= 0 ||
-        slide.Notes[j].indexOf('[backward]') >= 0 ||
-        slide.Notes[j].indexOf('[pause') >= 0 ||
-        slide.Notes[j].indexOf('[resource') >= 0 ||
-        slide.Notes[j].indexOf('[mouse') >= 0 ||
-        slide.Notes[j].indexOf('[notification') >= 0 ||
-        slide.Notes[j].indexOf('[wait') >= 0
-      ) {
-        slide.Notes[j] = '';
-      } else {
-        txtnotes = `${txtnotes + slide.Notes[j]} <br/>`;
-      }
-    }
-    res += '<dl>';
-    if (slide.Images) {
-      // alert("The presentation contains "+slide["Images"].length+" images");
-      let toexec = '';
-      for (let j = 1; j <= slide.Images.length; j++) {
-        toexec += `_('img_${j}').src='${slide.Images[j - 1]}'; `;
-      }
-      safeSetTimeout(toexec, 10);
-    } else {
-      res = `${res}<dt>&nbsp;Slide #${slide.Slide}<img id="img_${slide.Slide}" width="50" src=""/></dt>\n`;
-      let flag = false;
-      for (let j = 0; j < slide.Notes.length; j++) {
-        if (slide.Notes[j].trim() !== '') {
-          if (editable) {
-            res =
-              `${res}<dd>&nbsp;` +
-              `<span id="SlideText${i}_${j}" contenteditable="true">${slide.Notes[j]}</span>` +
-              '</dd>\n';
-          } else {
-            res =
-              `${res}<dd><span onclick="addToNB('${slide.Notes[j]}',0); ShowImage(${slide.Slide});` +
-              ` currentDiscours=${currentPresentation.length};">▶️</span>&nbsp;${slide.Notes[j]}</dd>\n`;
-          }
-          currentPresentation.push({
-            Slide: slide.Slide,
-            Discours: slide.Notes[j],
-          });
-          flag = true;
-        }
-      }
-      if (!flag) {
-        currentPresentation.push({
-          Slide: slide.Slide,
-          Discours: '',
-        });
-      }
-    }
-    res += '</dl>';
-  }
-  //  alert(res);
-
-  return res;
 }
 
 export function draw() {

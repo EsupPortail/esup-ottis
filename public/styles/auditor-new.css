@@ -84,56 +84,15 @@
     margin-bottom: 1.4rem;
 }
 
-/* Switch "Activer la synthese vocale" (tr = synthesison) */
-.ottis-switch {
-    position: relative;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
-    font-weight: 700;
-    color: var(--navy);
-    cursor: pointer;
-}
+/* Switch "Activer la synthese vocale" (tr = synthesison) :
+   style commun defini dans ottis-shared.css (source unique), charge
+   egalement par la page conference pour le bouton usetextband */
 
-.ottis-switch input {
-    position: absolute;
-    opacity: 0;
-    width: 1px;
-    height: 1px;
-}
-
-.ottis-switch .tr {
-    width: 50px;
-    height: 28px;
-    border-radius: 14px;
-    background: #6b7385;
-    position: relative;
-    flex: none;
-}
-
-.ottis-switch .tr::after {
-    content: "";
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: #fff;
-}
-
-.ottis-switch input:checked + .tr {
-    background: var(--navy);
-}
-
-.ottis-switch input:checked + .tr::after {
-    left: 25px;
-}
-
-.ottis-switch input:focus-visible + .tr {
-    outline: 3px solid var(--focus);
-    outline-offset: 2px;
+/* Langue sans synthese vocale : interrupteur inactif et grise
+   (RGAA : composant inactif exempt du critere de contraste) */
+.ottis-switch--disabled {
+    opacity: .5;
+    cursor: not-allowed;
 }
 
 /* Message d'erreur du formulaire Votre nom */

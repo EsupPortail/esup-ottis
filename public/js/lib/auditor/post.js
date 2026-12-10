@@ -131,6 +131,39 @@ export function refreshSpeed() {
 function setAuditorOutputVoice(value) {
   const voice = AllOutputVoices.find((v) => (v.id && v.id === value) || v.lang === value);
   setBuiltinVoice(voice || { lang: value, textonly: true });
+  updateSynthesisSwitchAvailability(voice);
+}
+
+/**
+ * @summary Grise l'interrupteur « Activer la synthese vocale » quand la
+ * langue choisie ne dispose d'aucune voix sur l'appareil, et le restaure
+ * des qu'une langue avec synthese vocale est selectionnee.
+ * @param {Object|null} voice - Entree AllOutputVoices (textonly === false
+ * lorsqu'une voix de synthese existe), null si introuvable
+ */
+function updateSynthesisSwitchAvailability(voice) {
+  const synthCheck = document.getElementById('synthesison');
+  const switchLabel = synthCheck ? synthCheck.closest('.ottis-switch') : null;
+  if (!synthCheck || !switchLabel) return;
+
+  const hasVoice = !!(voice && voice.textonly === false && voice.lang);
+  if (hasVoice) {
+    synthCheck.disabled = false;
+    switchLabel.classList.remove('ottis-switch--disabled');
+    switchLabel.removeAttribute('aria-disabled');
+    return;
+  }
+
+  // Langue sans synthese vocale : couper la voix en cours et griser
+  if (synthCheck.checked) {
+    synthCheck.checked = false;
+    if (typeof window.speechSynthesis !== 'undefined') {
+      window.speechSynthesis.cancel();
+    }
+  }
+  synthCheck.disabled = true;
+  switchLabel.classList.add('ottis-switch--disabled');
+  switchLabel.setAttribute('aria-disabled', 'true');
 }
 
 /**
