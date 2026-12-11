@@ -94,12 +94,29 @@ jobs:
         with:
           name: esup-ottis-${{ github.ref_name }}
 
+      - name: Delete existing release (if exists)
+        uses: actions/github-script@v6
+        with:
+          script: |
+            const { data: releases } = await github.rest.repos.listReleases({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+            });
+            const existingRelease = releases.find(release => release.tag_name === "preprod");
+            if (existingRelease) {
+              await github.rest.repos.deleteRelease({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                release_id: existingRelease.id,
+              });
+            }
+
       - name: Create Release
         uses: ncipollo/release-action@v1.21.0
         with:
           artifacts: esup-ottis-${{ github.ref_name }}.zip
           makeLatest: true
-          tag: release-$(date +%Y%m%d-%H%M%S)
+          tag: ${{ github.ref_name }}
           generateReleaseNotes: false
           skipIfReleaseExists: false
 
