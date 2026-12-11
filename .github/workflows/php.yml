@@ -99,7 +99,7 @@ jobs:
         with:
           artifacts: esup-ottis-${{ github.ref_name }}.zip
           makeLatest: true
-          tag: ${{ github.ref_name }}
+          tag: release-$(date +%Y%m%d-%H%M%S)
           generateReleaseNotes: false
           skipIfReleaseExists: false
 
