@@ -94,14 +94,14 @@ jobs:
         with:
           name: esup-ottis-${{ github.ref_name }}
 
-#      - name: Create Release
-#        uses: ncipollo/release-action@v1.21.0
-#        with:
-#          artifacts: esup-ottis-${{ github.ref_name }}.zip
-#          makeLatest: true
-#          tag: ${{ github.ref_name }}
-#          generateReleaseNotes: false
-#          skipIfReleaseExists: true
+      - name: Create Release
+        uses: ncipollo/release-action@v1.21.0
+        with:
+          artifacts: esup-ottis-${{ github.ref_name }}.zip
+          makeLatest: true
+          tag: ${{ github.ref_name }}
+          generateReleaseNotes: false
+          skipIfReleaseExists: false
 
       - name: Set lowercase image name
         id: vars
