@@ -51,12 +51,8 @@ public/test*.html
 test/
 audit/
 
-# Ignore uploads directory
-uploads/
-public/tmp/
-public/tmp
-
 # Ignore logs directory
+# (développement et repli ; production : /var/log/ottis)
 logs/
 
 # Composer

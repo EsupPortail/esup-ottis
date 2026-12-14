@@ -4,14 +4,54 @@ import { AllOutputVoices, TLangInput } from '../language/state.js';
 import { _ } from '../dom/selector.js';
 import { safeSetTimeout } from '../utils/cleanup.js';
 import { getSupportedLanguages } from '../state/shared.js';
+import { getEngineLanguages } from '../language/engine.js';
 
 /** @module conference/voices */
 
-export function PopulateVoicesIn() {
+/**
+ * @summary Langue du moteur correspondant a la langue de l'interface
+ * (<html lang="...">), ou null si absente de la liste
+ * @param {Array<{code: string, name: string}>} engineLanguages
+ * @returns {Object|null}
+ */
+function findInterfaceLanguage(engineLanguages) {
+  const uiLang = (document.documentElement.lang || 'fr').slice(0, 2).toLowerCase();
+  return (
+    engineLanguages.find((entry) => entry.code.toLowerCase() === uiLang) ||
+    engineLanguages.find((entry) => entry.code.slice(0, 2).toLowerCase() === uiLang) ||
+    null
+  );
+}
+
+export async function PopulateVoicesIn() {
   const select = _('classroomlanguage');
   if (!select) return;
 
   TLangInput.length = 0;
+
+  // Langues cibles reellement prises en charge par le traducteur configure ;
+  // repli CSV ci-dessous si /languages est indisponible
+  const engineLanguages = await getEngineLanguages();
+  if (engineLanguages) {
+    while (select.firstChild) {
+      select.removeChild(select.firstChild);
+    }
+    const defaultEntry = findInterfaceLanguage(engineLanguages) || engineLanguages[0];
+    engineLanguages.forEach((entry) => {
+      if (TLangInput.indexOf(entry.code) === -1) {
+        const opt = document.createElement('option');
+        opt.value = entry.code;
+        if (entry === defaultEntry) {
+          opt.selected = true;
+          setBuiltinLanguage(entry.code);
+        }
+        TLangInput.push(entry.code);
+        opt.textContent = entry.label || `${entry.code} ${entry.name}`;
+        select.appendChild(opt);
+      }
+    });
+    return;
+  }
 
   // Get supported languages from store
   const supportedLanguages = getSupportedLanguages();
@@ -52,9 +92,31 @@ export function PopulateVoicesIn() {
   });
 }
 
-export function PopulateSubtitlesLang() {
+export async function PopulateSubtitlesLang() {
   if (!_('subtitlelanguage')) return;
   const select = _('subtitlelanguage');
+
+  // Langues cibles reellement prises en charge par le traducteur configure ;
+  // repli CSV ci-dessous si /languages est indisponible
+  const engineLanguages = await getEngineLanguages();
+  if (engineLanguages) {
+    while (select.firstChild) {
+      select.removeChild(select.firstChild);
+    }
+    const defaultEntry = findInterfaceLanguage(engineLanguages) || engineLanguages[0];
+    engineLanguages.forEach((entry) => {
+      const opt = document.createElement('option');
+      opt.value = entry.code;
+      if (entry === defaultEntry) {
+        opt.selected = true;
+        setSubtitleLanguage(entry.code);
+      }
+      opt.textContent = entry.label || `${entry.code} ${entry.name}`;
+      select.appendChild(opt);
+    });
+    return;
+  }
+
   const supportedLanguages = getSupportedLanguages();
 
   if (!supportedLanguages) {

@@ -18,7 +18,9 @@
     },
     "nav": {
         "contact": "Contact",
-        "help": "Help"
+        "help": "Help",
+        "skipToContent": "Skip to main content",
+        "languageSelect": "Interface language"
     },
     "footer": {
         "copyright": "© Nantes Université - 2026",

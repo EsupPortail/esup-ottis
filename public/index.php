@@ -178,6 +178,7 @@ if ($match !== null) {
                 $requestUri = $_SERVER['REQUEST_URI'] ?? '';
                 $isApiRequest = str_starts_with($requestUri, '/keepalive') ||
                                 str_starts_with($requestUri, '/health') ||
+                                str_starts_with($requestUri, '/languages') ||
                                 str_starts_with($requestUri, '/text/') ||
                                 str_starts_with($requestUri, '/extract/') ||
                                 str_starts_with($requestUri, '/email/') ||

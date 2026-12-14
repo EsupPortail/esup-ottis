@@ -33,6 +33,11 @@ return [
         'action' => 'index',
         'methods' => ['GET']
     ],
+    '/languages' => [
+        'controller' => \App\Controller\LanguageController::class,
+        'action' => 'index',
+        'methods' => ['GET']
+    ],
     '/conference' => [
         'controller' => \App\Controller\ConferenceController::class,
         'action' => 'index',
@@ -116,6 +121,15 @@ return [
         'controller' => \App\Controller\UploadController::class,
         'action' => 'handle',
         'methods' => ['GET', 'POST']
+    ],
+
+    // Servage des présentations uploadées (/tmp/ottis/uploads) : validation
+    // du nom de fichier et confinement du chemin dans UploadController::read()
+    '/upload/read/{file}' => [
+        'controller' => \App\Controller\UploadController::class,
+        'action' => 'read',
+        'methods' => ['GET'],
+        'params' => ['file']
     ],
 
     // =========================================================================

@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Utils\Logger;
+use App\Utils\Paths;
 
 /**
  * UploadController - Handles presentation file upload with automatic conversion to PDF
@@ -22,26 +23,10 @@ class UploadController extends BaseController
     {
         parent::initialize();
 
-        // Utiliser tmp/ dans APP_ROOT, avec fallback sur sys temp dir si permissions insuffisantes
-        if (!defined('APP_ROOT')) {
-            define('APP_ROOT', dirname(__DIR__, 2));
-        }
-
-        // Essayer d'abord APP_ROOT/tmp/
-        $this->uploadDir = APP_ROOT . '/tmp/';
-
-        // Vérifier que le répertoire existe et est accessible en écriture
-        if (!file_exists($this->uploadDir)) {
-            mkdir($this->uploadDir, 0775, true);
-        }
-
-        // Si pas accessible en écriture, utiliser sys temp dir
-        if (!is_writable($this->uploadDir)) {
-            $this->uploadDir = sys_get_temp_dir() . '/ottis_uploads/';
-            if (!file_exists($this->uploadDir)) {
-                mkdir($this->uploadDir, 0775, true);
-            }
-        }
+        // Fichiers éphémères dans un répertoire externe à l'arborescence
+        // web (/tmp/ottis/uploads), résolu et créé par App\Utils\Paths
+        // (OTTIS_TMP_DIR surchargeable)
+        $this->uploadDir = Paths::uploadsDir() . '/';
 
         Logger::debug('UploadController: uploadDir = ' . $this->uploadDir);
     }
@@ -249,11 +234,8 @@ class UploadController extends BaseController
             // LibreOffice conversion command
             Logger::debug('[UPLOAD-DEBUG] 14. Préparation conversion LibreOffice...');
             // Use custom user profile to avoid permission issues
-            $tempProfile = '/tmp/libreoffice_profile_' . getmypid();
-            if (!file_exists($tempProfile)) {
-                Logger::debug('[UPLOAD-DEBUG] 14a. Création profil LibreOffice: ' . $tempProfile);
-                mkdir($tempProfile, 0777, true);
-            }
+            $tempProfile = Paths::libreofficeProfile();
+            Logger::debug('[UPLOAD-DEBUG] 14a. Profil LibreOffice: ' . $tempProfile);
 
             $command = "HOME={$tempProfile} libreoffice --headless --norestore --convert-to pdf --outdir {$escapedUploadDir} {$escapedTargetPath} 2>/dev/null";
             Logger::debug('[UPLOAD-DEBUG] 14b. Commande: ' . $command);
@@ -318,10 +300,12 @@ class UploadController extends BaseController
         ]));
 
         // Return success response
-        Logger::debug('[UPLOAD-DEBUG] 20. Préparation URL relative: ' . '/tmp/' . basename($targetPath));
+        Logger::debug('[UPLOAD-DEBUG] 20. Préparation URL relative: ' . '/upload/read/' . basename($targetPath));
         Logger::debug('[UPLOAD-DEBUG] 21. Vérification existence finale: ' . (file_exists($targetPath) ? 'OUI' : 'NON'));
 
-        $relativeUrl = '/tmp/' . basename($targetPath);
+        // URL servie par UploadController::read() (validation du nom de
+        // fichier et confinement du chemin), pas d'accès statique direct
+        $relativeUrl = '/upload/read/' . basename($targetPath);
 
         Logger::debug('[UPLOAD-DEBUG] 22. Réponse JSON prête à être envoyée');
         $this->jsonResponse([
@@ -344,9 +328,10 @@ class UploadController extends BaseController
      *
      * @return void
      */
-    public function read(): void
+    public function read(string $file = ''): void
     {
-        $fileId = $this->getParam('file');
+        // Paramètre de route ({file}) ou, à défaut, paramètre GET historique
+        $fileId = $file !== '' ? $file : $this->getParam('file');
 
         if (empty($fileId)) {
             http_response_code(400);

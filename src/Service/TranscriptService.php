@@ -2,6 +2,8 @@
 
 namespace App\Service;
 
+use App\Utils\Paths;
+
 /**
  * TranscriptService - Sous-titres de la salle : fichiers temporaires
  * FinalSub_{roomId}_{lang} (finales) et VerylastSub_{roomId} (partiel
@@ -16,7 +18,7 @@ class TranscriptService
      */
     public function readFinalLines(string $roomid, string $lang): string
     {
-        $filename = sys_get_temp_dir() . '/ottis/FinalSub_' . $roomid . '_' . $lang;
+        $filename = Paths::tmpDir() . '/FinalSub_' . $roomid . '_' . $lang;
 
         if (!file_exists($filename) || !is_readable($filename)) {
             return '';
@@ -45,7 +47,7 @@ class TranscriptService
      */
     public function readLastPartial(string $roomid): string
     {
-        $filename = sys_get_temp_dir() . '/ottis/VerylastSub_' . $roomid;
+        $filename = Paths::tmpDir() . '/VerylastSub_' . $roomid;
 
         if (!file_exists($filename) || !is_readable($filename)) {
             return '';

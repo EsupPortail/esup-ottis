@@ -1,11 +1,5 @@
-import { setPreviousimage } from './state/translation.js';
-
-import { formateresponse } from './utils.js';
 import { ShowImage, nextPage, prevPage } from './pdf-viewer.js';
-import { addToNB } from './notebook.js';
 
-import { _ } from '../dom/selector.js';
-import { safeSetTimeout } from '../utils/cleanup.js';
 import {
   getCurrentPresentation,
   getCurrentDiscours,
@@ -14,44 +8,6 @@ import {
 import { getPdfDoc } from './state/pdf.js';
 
 /** @module conference/navigation */
-
-export function SkipForward() {
-  const presentation = getCurrentPresentation();
-  if (presentation.length > 0) {
-    const newIndex = (getCurrentDiscours() + 1) % presentation.length;
-    setCurrentDiscours(newIndex);
-    ShowImage(presentation[newIndex].Slide);
-  }
-}
-
-export function SkipBackward() {
-  const presentation = getCurrentPresentation();
-  if (presentation.length > 0) {
-    const newIndex = (getCurrentDiscours() - 1 + presentation.length) % presentation.length;
-    setCurrentDiscours(newIndex);
-    ShowImage(presentation[newIndex].Slide);
-  }
-}
-
-export function Forward() {
-  const presentation = getCurrentPresentation();
-  if (presentation.length > 0) {
-    const newIndex = (getCurrentDiscours() + 1) % presentation.length;
-    setCurrentDiscours(newIndex);
-    addToNB(presentation[newIndex].Discours, 0);
-    ShowImage(presentation[newIndex].Slide);
-  }
-}
-
-export function Backward() {
-  const presentation = getCurrentPresentation();
-  if (presentation.length > 0) {
-    const newIndex = (getCurrentDiscours() - 1 + presentation.length) % presentation.length;
-    setCurrentDiscours(newIndex);
-    addToNB(presentation[newIndex].Discours, 0);
-    ShowImage(presentation[newIndex].Slide);
-  }
-}
 
 export function SlideForward() {
   const presentation = getCurrentPresentation();
@@ -94,24 +50,6 @@ export function SlideBackward() {
     }
     setCurrentDiscours(newIndex);
     ShowImage(slide.Slide);
-  }
-}
-
-export function completeHandler(event, editable = false) {
-  _('notebookcompleteformatted').innerHTML = window.DOMPurify.sanitize(
-    formateresponse(event.target.responseText, editable)
-  );
-  _('progressBar').value = 0;
-
-  // Re-initialize the presentation
-  setPreviousimage(-1);
-  setCurrentDiscours(0);
-  const presentation = getCurrentPresentation();
-  if (presentation.length > 0) {
-    safeSetTimeout(() => {
-      _('stillwaiting').style.display = 'none';
-      ShowImage(presentation[0].Slide);
-    }, 1000);
   }
 }
 

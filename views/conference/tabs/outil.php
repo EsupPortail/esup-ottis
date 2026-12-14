@@ -31,10 +31,10 @@
             <label for="presentation_file">
                 <strong class="translate" data-key="conference.outil.importLabel">Importer votre pr&eacute;sentation</strong>
             </label>
-            <small id="fmt" class="translate" data-key="conference.outil.formats">PPTX, PDF, ODP, HTML &mdash; max. 20 Mo</small>
+            <small id="fmt" class="translate" data-key="conference.outil.formats">PPTX, PDF, ODP, HTML &mdash; max. 30 Mo</small>
         </div>
 
-        <p class="ottis-sr translate" id="filehelp" data-key="conference.outil.fileHelp">S&eacute;lectionnez un fichier de pr&eacute;sentation &agrave; sous-titrer (20 Mo maximum).</p>
+        <p class="ottis-sr translate" id="filehelp" data-key="conference.outil.fileHelp">S&eacute;lectionnez un fichier de pr&eacute;sentation &agrave; sous-titrer (30 Mo maximum).</p>
         <p class="ottis-error" id="err" role="alert"></p>
         <p class="ottis-sr" id="imst" role="status"></p>
         <p class="ottis-note translate" id="anim" data-key="conference.outil.animNote">Si votre pr&eacute;sentation comporte des animations, elles appara&icirc;tront fig&eacute;es.</p>

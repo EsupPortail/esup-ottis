@@ -231,3 +231,20 @@ header.ottis-header {
         padding: 14px 20px;
     }
 }
+
+/* Lien d'evitement (RGAA 12.7) : hors ecran, visible seulement au focus clavier */
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 1000;
+    background-color: #fff;
+    color: #101828;
+    padding: 10px 16px;
+    text-decoration: underline;
+}
+
+.skip-link:focus {
+    left: 8px;
+    top: 8px;
+}

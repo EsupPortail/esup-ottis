@@ -604,8 +604,9 @@ progress::-moz-progress-bar {
     width: 50px;
     height: 28px;
     border-radius: 14px;
-    /* Piste sombre : contraste >= 3:1 sur fond de panel #F3F4F6 (RGAA) */
-    background: var(--muted);
+    /* Piste identique au bouton synthesison de l'auditoire :
+       contraste 4.2:1 sur fond de panel #F3F4F6 (RGAA, >= 3:1 requis) */
+    background: #6b7385;
     position: relative;
     flex: none;
 }
@@ -1266,11 +1267,6 @@ progress::-moz-progress-bar {
     font-weight: 700;
     color: var(--navy);
     padding: 0;
-}
-
-.panel-apparence .ottis-switch {
-    /* Libellé « fin » : moins marqué que le titre du bloc (gras 700) */
-    font-weight: 400;
 }
 
 .panel-apparence .ottis-theme-choices {

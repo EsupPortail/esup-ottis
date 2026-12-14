@@ -15,6 +15,7 @@ import {
   setDiscoursRate,
 } from '../state/shared.js';
 import { setLanguageOutput } from '../language/management.js';
+import { AllOutputVoices } from '../language/state.js';
 import { setBuiltinVoice } from '../state/auditor.js';
 import { rebuildOutputForLanguage } from './translation.js';
 import { updateSpeechVersion } from './seg.js';
@@ -121,6 +122,51 @@ export function refreshSpeed() {
 // ============================================================================
 
 /**
+ * @summary Met a jour la voix de sortie de l'auditor dans le store.
+ * Utilise l'objet voix fourni par speechSynthesis.getVoices() (ou l'entree
+ * textonly) : un objet factice { lang } leve une TypeError dans
+ * utterance.voice, silencieusement avalee par le try/catch de CompleteSpeech.
+ * @param {string} value - Valeur du select (lang de la voix ou code langue)
+ */
+function setAuditorOutputVoice(value) {
+  const voice = AllOutputVoices.find((v) => (v.id && v.id === value) || v.lang === value);
+  setBuiltinVoice(voice || { lang: value, textonly: true });
+  updateSynthesisSwitchAvailability(voice);
+}
+
+/**
+ * @summary Grise l'interrupteur « Activer la synthese vocale » quand la
+ * langue choisie ne dispose d'aucune voix sur l'appareil, et le restaure
+ * des qu'une langue avec synthese vocale est selectionnee.
+ * @param {Object|null} voice - Entree AllOutputVoices (textonly === false
+ * lorsqu'une voix de synthese existe), null si introuvable
+ */
+function updateSynthesisSwitchAvailability(voice) {
+  const synthCheck = document.getElementById('synthesison');
+  const switchLabel = synthCheck ? synthCheck.closest('.ottis-switch') : null;
+  if (!synthCheck || !switchLabel) return;
+
+  const hasVoice = !!(voice && voice.textonly === false && voice.lang);
+  if (hasVoice) {
+    synthCheck.disabled = false;
+    switchLabel.classList.remove('ottis-switch--disabled');
+    switchLabel.removeAttribute('aria-disabled');
+    return;
+  }
+
+  // Langue sans synthese vocale : couper la voix en cours et griser
+  if (synthCheck.checked) {
+    synthCheck.checked = false;
+    if (typeof window.speechSynthesis !== 'undefined') {
+      window.speechSynthesis.cancel();
+    }
+  }
+  synthCheck.disabled = true;
+  switchLabel.classList.add('ottis-switch--disabled');
+  switchLabel.setAttribute('aria-disabled', 'true');
+}
+
+/**
  * @summary Apply the language chosen in dialog-choose and close the dialog
  * @param {HTMLDialogElement} dialogChoose - Le pop-up de choix de langue
  * @param {HTMLSelectElement} dialogChooseSelect - Le select #VoiceOutputchoose
@@ -133,7 +179,7 @@ function applyChosenLanguage(dialogChoose, dialogChooseSelect) {
   if (voiceOutputSelect && voiceOutputSelect.value) {
     setLanguageOutput(voiceOutputSelect.value);
     // Also update the store for consistency with translation logic
-    setBuiltinVoice({ lang: voiceOutputSelect.value });
+    setAuditorOutputVoice(voiceOutputSelect.value);
     // RGAA 8.4 : langue du contenu affiche (sous-titres et discours traduit)
     const fixedTitle = document.getElementById('fixed-title');
     if (fixedTitle) fixedTitle.setAttribute('lang', voiceOutputSelect.value);
@@ -222,7 +268,7 @@ function initializePost() {
   if (voiceOutputSelect) {
     voiceOutputSelect.addEventListener('change', () => {
       setLanguageOutput(voiceOutputSelect.value);
-      setBuiltinVoice({ lang: voiceOutputSelect.value });
+      setAuditorOutputVoice(voiceOutputSelect.value);
       // RGAA 8.4 : langue du contenu affiche (sous-titres et discours traduit)
       const fixedTitle = document.getElementById('fixed-title');
       if (fixedTitle) fixedTitle.setAttribute('lang', voiceOutputSelect.value);

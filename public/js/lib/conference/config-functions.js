@@ -1,12 +1,12 @@
 import { _ } from '../dom/selector.js';
 import '../utils/cleanup.js';
-import { getCurrentConfig, setCurrentConfig } from '../state/conference.js';
+import { setCurrentConfig } from '../state/conference.js';
 
 import { setLanguageInput } from './config.js';
-import { setLanguageSubtitle, PopulateSubtitlesLang, PopulateSpeechLang } from './voices.js';
+import { PopulateSubtitlesLang, PopulateSpeechLang } from './voices.js';
 import { startChatPolling, saveTextQ } from '../chat/main.js';
 import { setupChatInput } from '../chat/input.js';
-import { Forward, Backward, SlideForward, SlideBackward } from './navigation.js';
+import { SlideForward, SlideBackward } from './navigation.js';
 import { Micro, showET, toggleTextBandDisplay } from './ui.js';
 
 // URL parameters - moved from config.js to break circular dependency
@@ -43,19 +43,19 @@ export function Init() {
   document.addEventListener(
     'keyup',
     (event) => {
+      // Ne pas naviguer si l'utilisateur tape dans un champ ou déplace le bloc de sous-titrage flottant
+      const active = document.activeElement;
+      if (
+        active &&
+        (active.tagName === 'INPUT' ||
+          active.tagName === 'TEXTAREA' ||
+          active.tagName === 'SELECT' ||
+          active.isContentEditable ||
+          active.id === 'float-live')
+      ) {
+        return;
+      }
       // Gestion des flèches pour la présentation (toujours active)
-      if (event.code === 'ArrowDown') {
-        Forward();
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      if (event.code === 'ArrowUp') {
-        Backward();
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
       if (event.code === 'ArrowRight') {
         SlideForward();
         event.preventDefault();
@@ -135,23 +135,9 @@ export function updateConfig() {
 }
 
 export function applyConfig() {
-  const config = getCurrentConfig();
-  if (!config || config.length < 2) return; // Seuls les 2 premiers caractères (langues) sont utilisés
-
-  // classroomlanguage
-  const classroomLangEl = _('classroomlanguage');
-  if (classroomLangEl) {
-    classroomLangEl.selectedIndex = 1 * (config.charCodeAt(0) - 65);
-  }
-  // setLanguageInput(_('classroomlanguage').value);
-
-  // subtitlelanguage
-  const subtitleLangEl = _('subtitlelanguage');
-  if (subtitleLangEl) {
-    subtitleLangEl.selectedIndex = 1 * (config.charCodeAt(1) - 65);
-    setLanguageSubtitle(subtitleLangEl.value);
-  }
-  // Les autres paramètres de config ne sont plus utilisés (éléments supprimés)
+  // La config historique (myconfig) n'est plus appliquee aux menus de langue :
+  // les listes sont alimentees par le moteur de traduction et le defaut est
+  // la langue de l'interface (PopulateVoicesIn / PopulateSubtitlesLang).
 
   // Initialiser l'affichage de textBand
   if (_('usetextband')) {

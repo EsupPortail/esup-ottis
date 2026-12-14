@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Utils\Logger;
+use App\Utils\Paths;
 
 /**
  * TranslationService - Pipeline de traduction : DeepL Pro/Free et
@@ -125,7 +126,7 @@ class TranslationService
     {
         $result = '';
         $lang = strtolower(substr($lang, 0, 2));
-        $ottisDir = sys_get_temp_dir() . '/ottis/';
+        $ottisDir = Paths::tmpDir() . '/';
 
         if ($lineid == 'DIRECT') {
             $filename = $ottisDir . 'PartialSub_' . $roomId . '_' . $lang;
@@ -233,10 +234,7 @@ class TranslationService
         if ($result !== false && $roomId != 'UNKNOWN' && $lineid != 'NONE' && $lineid != '') {
             $translatedText = $this->extractTranslatedText((string) $result);
             if ($translatedText !== '') {
-                $ottisDir = sys_get_temp_dir() . '/ottis/';
-                if (!is_dir($ottisDir)) {
-                    @mkdir($ottisDir, 0777, true);
-                }
+                $ottisDir = Paths::tmpDir() . '/';
                 $cacheLang = strtolower(substr($targetLang, 0, 2));
                 if ($lineid === 'DIRECT') {
                     $filename = $ottisDir . 'PartialSub_' . $roomId . '_' . $cacheLang;
