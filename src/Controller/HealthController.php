@@ -119,8 +119,8 @@ class HealthController extends BaseController
         $problems = [];
         foreach (self::STORAGE_DIRS as $dir) {
             $path = $root . '/' . $dir;
-            if (!is_dir($path)) {
-                $problems[] = $dir . '/ absent';
+            if (!is_dir($path) && !@mkdir($path, 0775, true)) {
+                $problems[] = $dir . '/ absent (creation impossible)';
             } elseif (!is_writable($path)) {
                 $problems[] = $dir . '/ non inscriptible';
             }
