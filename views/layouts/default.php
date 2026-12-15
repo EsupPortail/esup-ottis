@@ -52,6 +52,10 @@ $appConfig = require (defined('APP_ROOT') ? APP_ROOT : dirname(__DIR__, 2)) . '/
         <link rel="stylesheet" href="<?php echo ottis_asset_url('/styles/ottis-shared.css'); ?>">
     <?php endif; ?>
 
+    <?php if (!empty($appConfig['matomo_url']) && !empty($appConfig['matomo_site_id'])): ?>
+        <link rel="stylesheet" href="<?php echo ottis_asset_url('./styles/cookie-banner.css'); ?>">
+    <?php endif; ?>
+
     <script>
         window.pageData = <?php echo json_encode($jsVars ?? []); ?>;
         window.ROOM_TOKEN = '<?php echo htmlspecialchars($roomToken ?? '', ENT_QUOTES); ?>';
@@ -77,6 +81,7 @@ $appConfig = require (defined('APP_ROOT') ? APP_ROOT : dirname(__DIR__, 2)) . '/
     <script type="module" src="/js/lib/i18n.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
     <?php if (!empty($appConfig['matomo_url']) && !empty($appConfig['matomo_site_id'])): ?>
+    <script src="<?php echo ottis_asset_url('./js/lib/cookie-consent.js'); ?>"></script>
     <script src="<?php echo ottis_asset_url('./js/lib/analytics.js'); ?>"></script>
     <?php endif; ?>
     <script type="module" src="<?php echo ottis_asset_url('./js/lib/browser-detection.js'); ?>"></script>
@@ -184,6 +189,19 @@ if (isset($isAuditorPage) && $isAuditorPage) {
             <a href="/plan-du-site" target="_blank" rel="noopener" class="translate" data-key="footer.sitemap">Plan du site</a>
         </div>
     </footer>
+
+    <?php if (!empty($appConfig['matomo_url']) && !empty($appConfig['matomo_site_id'])): ?>
+    <div id="ottis-cookie-banner" class="ottis-cookie-banner" role="region" aria-label="Cookies et mesure d'audience" hidden>
+        <p class="ottis-cookie-banner__text">
+            <span class="translate" data-key="cookieBanner.text">OTTIS utilise des cookies de mesure d'audience (Matomo, auto-hébergé) pour améliorer le service.</span>
+            <a href="/donnees-personnelles" class="translate" data-key="cookieBanner.moreInfo">En savoir plus</a>
+        </p>
+        <div class="ottis-cookie-banner__actions">
+            <button type="button" id="ottis-cookie-accept" class="ottis-cookie-banner__btn translate" data-key="cookieBanner.accept">Accepter</button>
+            <button type="button" id="ottis-cookie-refuse" class="ottis-cookie-banner__btn ottis-cookie-banner__btn--secondary translate" data-key="cookieBanner.refuse">Refuser</button>
+        </div>
+    </div>
+    <?php endif; ?>
 
     <?php if (isset($_SERVER['HTTP_HOST']) && in_array($_SERVER['HTTP_HOST'], ['localhost', '127.0.0.1', '::1'])) : ?>
         <script src="/js/tests/no-jquery-validation.js"></script>

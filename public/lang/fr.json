@@ -30,6 +30,12 @@
         "personalData": "Données personnelles",
         "sitemap": "Plan du site"
     },
+    "cookieBanner": {
+        "text": "OTTIS utilise des cookies de mesure d'audience (Matomo, auto-hébergé) pour améliorer le service.",
+        "moreInfo": "En savoir plus",
+        "accept": "Accepter",
+        "refuse": "Refuser"
+    },
     "scenarios": {
         "aide": "Aide",
         "choix": "Choisissez votre scénario",

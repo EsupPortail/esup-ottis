@@ -17,22 +17,38 @@
     return;
   }
 
-  // Initialize _paq array if it doesn't exist
-  window._paq = window._paq || [];
+  // Consentement (CNIL) : aucun traceur sans accord explicite. Le choix est
+  // lu par cookie-consent.js (charge juste avant) ; une acceptation tardive
+  // (bandeau valide apres le chargement de la page) est captee par evenement.
+  function start() {
+    if (window.OTTIS_ANALYTICS_RUNNING) { return; }
+    window.OTTIS_ANALYTICS_RUNNING = true;
 
-  window._paq.push(['setTrackerUrl', matomoConfig.url]);
-  window._paq.push(['setSiteId', String(matomoConfig.siteId)]);
+    // Initialize _paq array if it doesn't exist
+    window._paq = window._paq || [];
 
-  // Track the current page view and outbound link clicks
-  window._paq.push(['trackPageView']);
-  window._paq.push(['enableLinkTracking']);
+    window._paq.push(['setTrackerUrl', matomoConfig.url]);
+    window._paq.push(['setSiteId', String(matomoConfig.siteId)]);
 
-  // Load Matomo script asynchronously : il est heberge au meme endroit que
-  // le tracker (matomo.php -> matomo.js)
-  const matomoLoaderScript = document.createElement('script');
-  const firstPageScript = document.getElementsByTagName('script')[0];
+    // Track the current page view and outbound link clicks
+    window._paq.push(['trackPageView']);
+    window._paq.push(['enableLinkTracking']);
 
-  matomoLoaderScript.async = true;
-  matomoLoaderScript.src = matomoConfig.url.replace(/\/matomo\.php.*$/, '/matomo.js');
-  firstPageScript.parentNode.insertBefore(matomoLoaderScript, firstPageScript);
+    // Load Matomo script asynchronously : il est heberge au meme endroit que
+    // le tracker (matomo.php -> matomo.js)
+    const matomoLoaderScript = document.createElement('script');
+    const firstPageScript = document.getElementsByTagName('script')[0];
+
+    matomoLoaderScript.async = true;
+    matomoLoaderScript.src = matomoConfig.url.replace(/\/matomo\.php.*$/, '/matomo.js');
+    firstPageScript.parentNode.insertBefore(matomoLoaderScript, firstPageScript);
+  }
+
+  if (window.OTTIS_ANALYTICS_ALLOWED === true) {
+    start();
+  } else {
+    document.addEventListener('ottis:cookie-consent', (event) => {
+      if (event.detail && event.detail.choice === 'accepted') { start(); }
+    });
+  }
 })();

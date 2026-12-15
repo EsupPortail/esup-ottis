@@ -30,6 +30,12 @@
         "personalData": "Personal data",
         "sitemap": "Sitemap"
     },
+    "cookieBanner": {
+        "text": "OTTIS uses audience measurement cookies (self-hosted Matomo) to improve the service.",
+        "moreInfo": "Learn more",
+        "accept": "Accept",
+        "refuse": "Decline"
+    },
     "scenarios": {
         "aide": "Help",
         "choix": "Choose your scenario",
