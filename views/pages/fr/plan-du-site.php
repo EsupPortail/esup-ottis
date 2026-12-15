@@ -22,5 +22,10 @@
         <li><a href="/plan-du-site">Plan du site</a> : la présente page.</li>
     </ul>
 
-    <p class="ottis-static-page__updated">Mis à jour le 9 octobre 2026.</p>
+    <h2>Le projet</h2>
+    <ul>
+        <li><a href="/a-propos">À propos</a> : historique du projet, crédits et licence ;</li>
+    </ul>
+
+    <p class="ottis-static-page__updated">Mis à jour le 15 décembre 2026.</p>
 </div>

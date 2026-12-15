@@ -87,6 +87,11 @@ return [
     // Static Pages (footer links)
     // =========================================================================
 
+    '/a-propos' => [
+        'controller' => \App\Controller\PageController::class,
+        'action' => 'aPropos',
+        'methods' => ['GET']
+    ],
     '/mentions-legales' => [
         'controller' => \App\Controller\PageController::class,
         'action' => 'mentionsLegales',

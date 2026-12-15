@@ -3,14 +3,19 @@
 namespace App\Controller;
 
 /**
- * PageController - Pages statiques (mentions légales, données personnelles,
- * accessibilité, plan du site)
+ * PageController - Pages statiques (à propos, mentions légales, données
+ * personnelles, accessibilité, plan du site)
  *
  * Les pages sont disponibles uniquement en français pour l'instant,
  * rendues depuis views/pages/fr/.
  */
 class PageController extends BaseController
 {
+    public function aPropos(): void
+    {
+        $this->renderStaticPage('a-propos', 'À propos - OTTIS');
+    }
+
     public function mentionsLegales(): void
     {
         $this->renderStaticPage('mentions-legales', 'Mentions légales - OTTIS');
