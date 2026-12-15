@@ -120,6 +120,9 @@ export function t(key, vars = {}) {
  */
 export async function changeLanguage(lang) {
   document.documentElement.lang = lang;
+  // Memo du choix : cookie fonctionnel lu par le serveur pour les pages
+  // rendues cote serveur (ex. pages statiques ouvertes via le footer).
+  document.cookie = `ottis_lang=${encodeURIComponent(lang)};path=/;max-age=31536000;samesite=lax`;
   const params = new URLSearchParams(window.location.search);
   params.set('lang', lang);
   window.history.replaceState(

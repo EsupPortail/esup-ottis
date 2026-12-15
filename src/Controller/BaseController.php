@@ -71,8 +71,24 @@ abstract class BaseController
             }
         }
 
-        // Set language from GET parameter or session
-        $this->language = $_GET['lang'] ?? $_SESSION['lang'] ?? $defaultUiLanguage;
+        // Langue d'interface : parametre d'URL > session > cookie de
+        // preference (pose par le selecteur, i18n.js) > defaut (.env).
+        $cookieLang = null;
+        if (isset($_COOKIE['ottis_lang']) && in_array($_COOKIE['ottis_lang'], ['fr', 'en'], true)) {
+            $cookieLang = $_COOKIE['ottis_lang'];
+        }
+        $this->language = $_GET['lang'] ?? $_SESSION['lang'] ?? $cookieLang ?? $defaultUiLanguage;
+
+        // Une langue explicite dans l'URL memorise la preference pour les
+        // navigations suivantes (liens du footer, nouveaux onglets...).
+        if (isset($_GET['lang']) && is_string($_GET['lang'])
+            && in_array($_GET['lang'], ['fr', 'en'], true)) {
+            setcookie('ottis_lang', $_GET['lang'], [
+                'expires' => time() + 31536000,
+                'path' => '/',
+                'samesite' => 'Lax',
+            ]);
+        }
 
         // Send no-cache headers for all pages
         $this->sendNoCacheHeaders();

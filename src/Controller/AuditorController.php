@@ -52,7 +52,9 @@ class AuditorController extends BaseController
             }
         }
 
-        $this->language = $_GET['lang'] ?? $_SESSION['lang'] ?? $defaultAuditorUiLanguage;
+        $cookieLang = isset($_COOKIE['ottis_lang']) && in_array($_COOKIE['ottis_lang'], ['fr', 'en'], true)
+            ? $_COOKIE['ottis_lang'] : null;
+        $this->language = $_GET['lang'] ?? $_SESSION['lang'] ?? $cookieLang ?? $defaultAuditorUiLanguage;
 
         // Get room ID from request
         $classroomid = $this->getParam('ROOMID', '');
