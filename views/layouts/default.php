@@ -198,7 +198,7 @@ if (isset($isAuditorPage) && $isAuditorPage) {
     <div id="ottis-cookie-banner" class="ottis-cookie-banner" role="region" aria-label="Cookies et mesure d'audience" tabindex="-1" hidden>
         <p class="ottis-cookie-banner__text">
             <span class="translate" data-key="cookieBanner.text">OTTIS utilise des cookies de mesure d'audience (Matomo, auto-hébergé) pour améliorer le service.</span>
-            <a href="/donnees-personnelles" class="translate" data-key="cookieBanner.moreInfo">En savoir plus</a>
+            <a href="/donnees-personnelles#cookies" target="_blank" rel="noopener" class="translate" data-key="cookieBanner.moreInfo">En savoir plus</a>
         </p>
         <div class="ottis-cookie-banner__actions">
             <button type="button" id="ottis-cookie-accept" class="ottis-cookie-banner__btn translate" data-key="cookieBanner.accept">Accepter</button>
