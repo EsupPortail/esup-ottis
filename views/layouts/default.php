@@ -173,13 +173,13 @@ if (isset($isAuditorPage) && $isAuditorPage) {
         <span class="translate" data-key="footer.copyright">© Nantes Université - 2026</span>
         <div class="ottis-footer__links">
             <span>•</span>
-            <a href="/mentions-legales" class="translate" data-key="footer.mentions">Mentions légales</a>
+            <a href="/mentions-legales" target="_blank" rel="noopener" class="translate" data-key="footer.mentions">Mentions légales</a>
             <span>•</span>
-            <a href="/accessibilite" class="translate" data-key="footer.accessibility">Accessibilité : partiellement conforme</a>
+            <a href="/accessibilite" target="_blank" rel="noopener" class="translate" data-key="footer.accessibility">Accessibilité : partiellement conforme</a>
             <span>•</span>
-            <a href="/donnees-personnelles" class="translate" data-key="footer.personalData">Données personnelles</a>
+            <a href="/donnees-personnelles" target="_blank" rel="noopener" class="translate" data-key="footer.personalData">Données personnelles</a>
             <span>•</span>
-            <a href="/plan-du-site" class="translate" data-key="footer.sitemap">Plan du site</a>
+            <a href="/plan-du-site" target="_blank" rel="noopener" class="translate" data-key="footer.sitemap">Plan du site</a>
         </div>
     </footer>
 
