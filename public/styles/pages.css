@@ -119,6 +119,42 @@
     box-shadow: 0 1px 3px var(--ottis-shadow);
 }
 
+/* ---- Tableaux : équipe et crédits ---- */
+
+.ottis-static-page table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 0 0 16px;
+    background-color: var(--ottis-card);
+    border: 1px solid var(--ottis-border);
+    border-left: 3px solid var(--ottis-orange);
+    border-radius: 8px;
+    box-shadow: 0 1px 3px var(--ottis-shadow);
+    font-size: 0.97rem;
+}
+
+.ottis-static-page th,
+.ottis-static-page td {
+    padding: 10px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--ottis-border);
+    line-height: 1.5;
+}
+
+.ottis-static-page thead th {
+    color: var(--ottis-header);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.ottis-static-page tbody tr:last-child th,
+.ottis-static-page tbody tr:last-child td {
+    border-bottom: none;
+}
+
 /* ---- Dernière ligne : date de mise à jour ---- */
 
 .ottis-static-page__updated {
