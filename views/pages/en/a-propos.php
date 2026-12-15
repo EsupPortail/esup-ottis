@@ -7,12 +7,13 @@
 <div class="ottis-static-page">
     <h1>About</h1>
 
-    <p><strong>OTTIS</strong> — <em>Intelligent and Synchronous Transcription and Translation Tool</em> — is an open-source solution designed to make instant translation easier in an educational context: real-time subtitling and translation of the teacher's speech, speech synthesis, multilingual chat and automatic note taking.</p>
+    <p><strong>OTTIS</strong> — <em>Intelligent and Synchronous Transcription and Translation Tool</em> — is an open-source solution designed to make the instant translation of an event easier: real-time subtitling and translation of a presenter's speech, speech synthesis, multilingual chat and automatic note taking.</p>
+    <p>There is no good or bad tool, only people who speak in one language and are synchronously translated into another.</p>
 
     <h2>Project history</h2>
-    <p>Built on the OMIST suite (Jérémie BOURDON for the UFR Sciences), OTTIS — Intelligent and Synchronous Transcription and Translation Tool — was developed for the Production and Pedagogical Innovation Service of Nantes Université.</p>
+    <p>Built on the OMIST suite (Jérémie BOURDON for the UFR Sciences), OTTIS — Intelligent and Synchronous Transcription and Translation Tool — was developed by the Production and Pedagogical Innovation Service of Nantes Université.</p>
     <p>Put into production in 2026, OTTIS is used for distance and hybrid teaching to make course content more accessible to students with disabilities or non-French speakers.</p>
-    <p>Provided as SaaS in the Esup catalogue, OTTIS takes the form of a web application hosted by each customer on a Nantes Université virtual machine.</p>
+    <p>Provided as SaaS in the Esup catalogue, OTTIS takes the form of a web application hosted by Nantes Université.</p>
     <p>The source code is published as open source under the Apache 2.0 licence.</p>
 
     <h2>Credits</h2>

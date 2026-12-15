@@ -7,13 +7,13 @@
 <div class="ottis-static-page">
     <h1>À propos</h1>
 
-    <p><strong>OTTIS</strong> — <em>Outil de Transcription et de Traduction Intelligente et Synchrone</em> — est une solution open source conçue pour faciliter la traduction instantanée dans un contexte pédagogique : sous-titrage et traduction en temps réel du discours de l'enseignant, synthèse vocale, chat multilingue et prise de notes automatique.</p>
-
+    <p><strong>OTTIS</strong> — <em>Outil de Transcription et de Traduction Intelligente et Synchrone</em> — est une solution open source conçue pour faciliter la traduction instantanée d'un évènement : sous-titrage et traduction en temps réel du discours d'un présentateur, synthèse vocale, chat multilingue et prise de notes automatique.</p>
+    <p>Il n'y a pas de bon ou de mauvais outil, seulement des gens qui parlent dans une langue et sont traduits, de manière synchrone, dans une autre.</p>
     <h2>Historique du projet</h2>
-    <p>Conçu à partir de la suite OMIST (Jérémie BOURDON pour l’UFR Sciences), OTTIS — Outil de Transcription et de Traduction Intelligente et Synchrone — a été développé pour le Service Production et Innovation Pédagogique de Nantes Université.</p>
-    <p>Mise en production en 2026, OTTIS est utilisé dans le cadre de l’enseignement à distance et hybride pour faciliter l’accessibilité des contenus pédagogiques aux étudiants en situation de handicap ou non francophones.
+    <p>Conçu à partir de la suite OMIST (Jérémie BOURDON pour l’UFR Sciences), OTTIS — Outil de Transcription et de Traduction Intelligente et Synchrone — a été développé par le Service Production et Innovation Pédagogique de Nantes Université.</p>
+    <p>Mis en production en 2026, OTTIS est utilisé dans le cadre de l’enseignement à distance et hybride pour faciliter l’accessibilité des contenus pédagogiques aux étudiants en situation de handicap ou non francophones.
 </p>
-    <p>Fourni en mode SaaS dans le catalogue Esup, OTTIS prend la forme d’une application web hébergée par chaque client sur une VM de Nantes Université.</p>
+    <p>Fourni en mode SaaS dans le catalogue Esup, OTTIS prend la forme d’une application web hébergée par Nantes Université.</p>
     <p>Le code source est publié en open source sous licence Apache 2.0.</p>
 
     <h2>Crédits</h2>
