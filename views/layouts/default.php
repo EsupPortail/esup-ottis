@@ -185,13 +185,17 @@ if (isset($isAuditorPage) && $isAuditorPage) {
             <a href="/accessibilite" target="_blank" rel="noopener" class="translate" data-key="footer.accessibility">Accessibilité : partiellement conforme</a>
             <span>•</span>
             <a href="/donnees-personnelles" target="_blank" rel="noopener" class="translate" data-key="footer.personalData">Données personnelles</a>
+            <?php if (!empty($appConfig['matomo_url']) && !empty($appConfig['matomo_site_id'])): ?>
+            <span>•</span>
+            <a href="/donnees-personnelles#cookies" id="ottis-cookie-footer-link" target="_blank" rel="noopener" class="translate" data-key="footer.cookies">Cookies</a>
+            <?php endif; ?>
             <span>•</span>
             <a href="/plan-du-site" target="_blank" rel="noopener" class="translate" data-key="footer.sitemap">Plan du site</a>
         </div>
     </footer>
 
     <?php if (!empty($appConfig['matomo_url']) && !empty($appConfig['matomo_site_id'])): ?>
-    <div id="ottis-cookie-banner" class="ottis-cookie-banner" role="region" aria-label="Cookies et mesure d'audience" hidden>
+    <div id="ottis-cookie-banner" class="ottis-cookie-banner" role="region" aria-label="Cookies et mesure d'audience" tabindex="-1" hidden>
         <p class="ottis-cookie-banner__text">
             <span class="translate" data-key="cookieBanner.text">OTTIS utilise des cookies de mesure d'audience (Matomo, auto-hébergé) pour améliorer le service.</span>
             <a href="/donnees-personnelles" class="translate" data-key="cookieBanner.moreInfo">En savoir plus</a>

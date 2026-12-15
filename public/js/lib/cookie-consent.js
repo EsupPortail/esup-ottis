@@ -76,6 +76,14 @@
     if (settingsBtn) {
       settingsBtn.addEventListener('click', show);
     }
+    const footerLink = document.getElementById('ottis-cookie-footer-link');
+    if (footerLink) {
+      footerLink.addEventListener('click', (event) => {
+        event.preventDefault();
+        show();
+        banner.focus();
+      });
+    }
     document.addEventListener('ottis:cookie-consent-reopen', show);
 
     if (!hasValidChoice) { show(); }

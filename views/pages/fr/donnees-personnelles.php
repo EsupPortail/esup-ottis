@@ -38,7 +38,7 @@
     <p>La reconnaissance vocale utilisée pour la dictée s'appuie sur les fonctions du navigateur de l'intervenant (Web Speech API) : avec Chrome ou Edge, l'audio est transmis et traité par les serveurs de l'éditeur du navigateur (Google pour Chrome, hors Union européenne).</p>
 
     <?php if (!empty($dpAppConfig['matomo_url']) && !empty($dpAppConfig['matomo_site_id'])): ?>
-    <h2>Cookies et mesure d'audience</h2>
+    <h2 id="cookies">Cookies et mesure d'audience</h2>
     <p>Lors de votre première visite, un bandeau vous permet d'accepter ou de refuser les cookies de mesure d'audience. Votre choix est conservé 13 mois et peut être modifié à tout moment via le bouton ci-dessous.</p>
     <p>Seuls des cookies internes (first-party) déposés par <strong>Matomo</strong>, solution de statistiques auto-hébergée par Nantes Université, sont utilisés. Ils servent exclusivement à établir des statistiques de fréquentation anonymisées (identifiant de visiteur <code>_pk_id</code>, identifiant de session <code>_pk_ses</code>). Aucune donnée n'est transmise à un tiers.</p>
     <button type="button" id="ottis-cookie-settings">Gérer mes préférences de cookies</button>
