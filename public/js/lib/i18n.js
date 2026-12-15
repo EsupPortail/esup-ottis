@@ -168,12 +168,16 @@ function bindLanguageSelector() {
  */
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
-    const lang = getCurrentLanguage();
+    // Langue du document (rendue par le serveur, ex. via le cookie
+    // ottis_lang sans ?lang= dans l'URL) : c'est celle que translateElement
+    // utilise pour ses recherches (closest('[lang]')). getCurrentLanguage()
+    // seul (URL / defaut OTTIS_CONFIG) peut diverger -> cles brutes (⚠️).
+    const lang = document.documentElement.lang || getCurrentLanguage();
     initTranslations(lang);
     bindLanguageSelector();
   });
 } else {
-  const lang = getCurrentLanguage();
+  const lang = document.documentElement.lang || getCurrentLanguage();
   initTranslations(lang);
   bindLanguageSelector();
 }
