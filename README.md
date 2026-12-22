@@ -650,7 +650,7 @@ Pour des questions sur :
 
 | Métrique | Valeur |
 |----------|--------|
-| Version | 1.1.2 |
+| Version | 1.1.3 |
 | Langues supportées | 100+ |
 | Contrôleurs | 9 |
 | Services | 11 |
