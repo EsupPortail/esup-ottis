@@ -64,15 +64,20 @@ function EcrirePartialSub(ch) {
 /**
  * @summary Function that update the "output" div.
  * @param {string} ch - The text that is adding to the notebook.
+ * @param {boolean} [live=true] - false lors d'un rejeu (ouverture d'un
+ * auditor, changement de langue) : n'ecrit pas dans les zones de
+ * sous-titres (#titre / #fixed-title), seule la transcription est mise a jour.
  */
-function Ecrire(ch) {
+function Ecrire(ch, live = true) {
   const out = _('output');
   const follow = isFollowedByUser(out);
   if (out.innerHTML === '') out.innerHTML = window.DOMPurify.sanitize(ch);
   else out.innerHTML = window.DOMPurify.sanitize(`${out.innerHTML}<br/>${ch}`);
   if (follow) out.scrollTop = out.scrollHeight;
-  _('titre').innerHTML = window.DOMPurify.sanitize(ch);
-  _('fixed-title').innerHTML = window.DOMPurify.sanitize(ch);
+  if (live) {
+    _('titre').innerHTML = window.DOMPurify.sanitize(ch);
+    _('fixed-title').innerHTML = window.DOMPurify.sanitize(ch);
+  }
 }
 
 /**

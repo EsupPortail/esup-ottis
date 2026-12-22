@@ -18,7 +18,9 @@ const initialState = {
   // --- État partagé conference ↔ auditor ---
   ToSay: {},
   ToTranslate: [],
-  ToTranslate2: [],
+  ToTranslateReplay: [],
+  auditorLastSubtitleLineId: 0,
+  outputHistoryFilled: false,
   AllPhrases: {},
   AllLines: {},
   auditorCurrentDiscours: '',
@@ -222,7 +224,6 @@ if (typeof window !== 'undefined') {
     'classroomid',
     'ToSay',
     'ToTranslate',
-    'ToTranslate2',
     'AllPhrases',
     'AllLines',
     'currentorder_readtext',

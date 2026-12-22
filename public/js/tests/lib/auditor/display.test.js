@@ -46,6 +46,19 @@ describe('lib/auditor/display.js - Display Functions', () => {
     it('should not throw error when called', () => {
       expect(() => Ecrire('Test message')).not.toThrow();
     });
+
+    it('should update titre and fixed-title by default', () => {
+      Ecrire('Test message');
+      expect(document.getElementById('titre')?.innerHTML).toBe('Test message');
+      expect(document.getElementById('fixed-title')?.innerHTML).toBe('Test message');
+    });
+
+    it('should not update titre and fixed-title when live is false', () => {
+      Ecrire('Test message', false);
+      expect(document.getElementById('titre')?.innerHTML).toBe('');
+      expect(document.getElementById('fixed-title')?.innerHTML).toBe('');
+      expect(document.getElementById('output')?.innerHTML).toBe('Test message');
+    });
   });
 
   describe('hideBanner()', () => {

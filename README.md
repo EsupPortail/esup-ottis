@@ -535,6 +535,9 @@ Points clés :
 - Les lignes finalisées empruntent un chemin distinct : `/text/save` -> `tmp/Link_{roomId}`, lues par le poll `/text/read` (2 s) ; elles remplacent le partiel à la fin de chaque phrase.
 - Les fichiers ne sont pas tous au même endroit : `VerylastSub_{roomId}`, `PartialSub_{roomId}_{lang}` et `FinalSub_{roomId}_{lang}` vivent dans `/tmp/ottis/` (résolu par `App\Utils\Paths`, purgé au redémarrage), `Link_{roomId}` dans `tmp/` du projet (état de salle, survit au redémarrage). Toute nouvelle lecture/écriture éphémère doit passer par `App\Utils\Paths`.
 - Cache de traduction par langue (`/tmp/ottis/`, partagé entre tous les clients d'une même langue) : `PartialSub_{roomId}_{lang}` conserve le partiel courant traduit (clé = empreinte md5 du texte source), `FinalSub_{roomId}_{lang}` accumule les lignes finalisées traduites (`lineid;texte` pour l'auditeur qui traduit, `C;texte` pour la conférence). `readTranscriptSub` rejoue cet historique à un auditor arrivant en cours de séance. Les fichiers `Translated_{roomId}` et `Verylast_{roomId}` sont retirés.
+- Côté auditor, la traduction utilise deux files indépendantes (`lib/auditor/translation.js`) : la file **directe** traite immédiatement les nouvelles lignes de la séance, la file de **rejeu** traduit l'historique en arrière-plan (ouverture d'un auditor, changement de langue) — les sous-titres en direct ne sont jamais bloqués par la traduction de la globalité de la transcription.
+- Le rejeu n'écrit dans la zone de sous-titres que son dernier message (règle « seul le dernier message »), et un rejeu en retard ne peut pas écraser un message plus récent déjà affiché (marqueur `auditorLastSubtitleLineId`).
+- Arbitrage « un seul écrivain » (`outputHistoryFilled`) : l'historique de la transcription est écrit soit par le bulk serveur (`readTranscriptSub`), soit par le rejeu client, jamais par les deux (pas de transcription en double).
 
 ---
 

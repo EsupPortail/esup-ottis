@@ -4,7 +4,7 @@ import { _ } from '../dom/selector.js';
  */
 
 import { decodeHtmlEntities } from './text-processing.js';
-import { CompleteTranslation } from './translation.js';
+import { CompleteTranslation, CompleteTranslationReplay } from './translation.js';
 import { increasependingrequests, decreasependingrequests } from '../utils/request-counter.js';
 import { addCsrfToken } from '../network/utils.js';
 import { createFetchRequest } from '../conference/network.js';
@@ -24,6 +24,11 @@ import {
   getAllPhrases,
   setPhrase,
   pushToTranslate,
+  pushToTranslateReplay,
+  setToTranslateReplay,
+  isOutputHistoryFilled,
+  setOutputHistoryFilled,
+  getLastSubtitleLineId,
   getCurrentOrder,
   incrementCurrentOrder,
   getInputNumber,
@@ -46,6 +51,11 @@ let lastPartialSub = '';
 let lastPartialSubTranslated = '';
 let partialSubTranslationNum = 0;
 let partialSubRequestInFlight = false;
+// Historique initial : les lignes du premier poll readText (ouverture d'un
+// auditor) partent en file de rejeu (ToTranslateReplay, traduction en
+// arriere-plan) ; les lignes suivantes arrivent en file directe pour une
+// traduction immediate, jamais bloquee derriere l'historique.
+let initialHistoryRead = false;
 // Frequence des traductions intermediaires (sous-titres partiels) :
 // 1 appel de traduction tous les N partiels ; 0 = aucune traduction
 // intermediaire (le texte final reste traduit). Configuree par le serveur
@@ -276,17 +286,24 @@ function readText() {
                   // Stocker les métadonnées pour reconstruction lors du changement de langue
                   setLine(L[1], { sourceLang, sourceText, targetLang, targetText });
 
-                  // Toujours ajouter à ToTranslate pour traitement dans l'ordre
-                  // CompleteTranslation gérera l'affichage dans l'output
-                  // et ne traduira que si nécessaire
-                  pushToTranslate([L[1], sourceLang, sourceText, targetLang, targetText]);
+                  // Historique initial (premier poll) : file de rejeu pour
+                  // ne pas bloquer les traductions en direct ; les lignes
+                  // suivantes arrivent en file directe.
+                  if (initialHistoryRead) {
+                    pushToTranslate([L[1], sourceLang, sourceText, targetLang, targetText]);
+                  } else {
+                    pushToTranslateReplay([L[1], sourceLang, sourceText, targetLang, targetText]);
+                  }
                 }
               }
             }
           }
         }
+        // L'historique initial est lu : les lignes suivantes sont en direct
+        initialHistoryRead = true;
         if (maxi > getInputNumber()) setInputNumber(maxi);
         CompleteTranslation();
+        CompleteTranslationReplay();
       },
       onError(response, context) {
         // Ignorer les timeouts de polling (comportement normal)
@@ -476,10 +493,23 @@ function updateOutputBasedOnLanguage() {
           outputContent = notebookSubContent;
         }
 
-        // Remplir output si ce n'est pas déjà fait
+        // Arbitrage bulk / rejeu : un seul producteur ecrit l'historique
+        // dans l'output. Le bulk ne s'insere que si le rejeu n'a encore
+        // rien ecrit (drapeau) et qu'aucune ligne n'a ete ajoutee ;
+        // sinon le rejeu couvre deja l'historique.
         const outputEl = _('output');
-        if (outputEl && outputContent && outputEl.innerHTML === '') {
+        if (outputEl && outputContent && !isOutputHistoryFilled() && outputEl.innerHTML === '') {
           outputEl.innerHTML = window.DOMPurify.sanitize(outputContent);
+          setOutputHistoryFilled(true);
+          // Le rejeu est couvert par le bulk : l'avorter
+          setToTranslateReplay([]);
+          // Regle « seul le dernier message » : afficher la derniere
+          // ligne de l'historique dans la zone de sous-titres, sans
+          // ecraser un message plus recent deja affiche.
+          const lastFragment = outputContent.split('<br/>').pop() || '';
+          if (lastFragment && getLastSubtitleLineId() === 0) {
+            EcrirePartialSub(lastFragment);
+          }
         }
       },
       selectedLangCode

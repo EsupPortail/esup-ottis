@@ -52,9 +52,26 @@ export const getToTranslate = () => get('ToTranslate');
 export const setToTranslate = (value) => set({ ToTranslate: value });
 export const pushToTranslate = (item) => push('ToTranslate', item);
 
-// ToTranslate2
-export const getToTranslate2 = () => get('ToTranslate2');
-export const setToTranslate2 = (value) => set({ ToTranslate2: value });
+// ToTranslateReplay - file de rejeu de l'historique auditor (ouverture,
+// changement de langue) : traduite en arriere-plan, independamment de la
+// file en direct ToTranslate.
+export const getToTranslateReplay = () => get('ToTranslateReplay');
+export const setToTranslateReplay = (value) => set({ ToTranslateReplay: value });
+export const pushToTranslateReplay = (item) => push('ToTranslateReplay', item);
+
+// auditorLastSubtitleLineId - dernier lineid affiche dans la zone de
+// sous-titres : un rejeu en arriere-plan ne doit jamais ecraser un
+// message plus recent deja affiche en direct.
+export const getLastSubtitleLineId = () => get('auditorLastSubtitleLineId') || 0;
+export const setLastSubtitleLineId = (value) => set({ auditorLastSubtitleLineId: value });
+
+// outputHistoryFilled - arbitrage bulk/rejeu : true quand le bulk serveur
+// a deja rempli l'historique dans #output ; le rejeu s'ecarte alors.
+// Dans l'autre sens, le bulk s'ecarte si l'output n'est plus vide (garde
+// innerHTML) — le rejeu ne leve jamais ce drapeau (sinon il s'avorterait
+// lui-meme a sa premiere ligne).
+export const isOutputHistoryFilled = () => get('outputHistoryFilled') || false;
+export const setOutputHistoryFilled = (value) => set({ outputHistoryFilled: value });
 
 // AllPhrases
 export const getAllPhrases = () => get('AllPhrases');
@@ -125,6 +142,22 @@ export const shiftToTranslate = () => {
     const newArray = [...current];
     newArray.splice(0, 1);
     set({ ToTranslate: newArray });
+    return newArray;
+  }
+  return [];
+};
+
+// ToTranslateReplay - memes operations que ToTranslate pour la file de rejeu
+export const unshiftToTranslateReplay = (item) => {
+  const current = get('ToTranslateReplay') || [];
+  set({ ToTranslateReplay: [item, ...current] });
+};
+export const shiftToTranslateReplay = () => {
+  const current = get('ToTranslateReplay') || [];
+  if (current.length > 0) {
+    const newArray = [...current];
+    newArray.splice(0, 1);
+    set({ ToTranslateReplay: newArray });
     return newArray;
   }
   return [];
