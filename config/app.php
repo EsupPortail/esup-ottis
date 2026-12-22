@@ -95,7 +95,7 @@ return [
     // Version applicative : source de verite pour l'affichage sur le site
     // (page « A propos »). A mettre a jour lors de chaque release, en
     // parallele du tableau de versions du README.
-    'app_version' => '1.1.0',
+    'app_version' => '1.1.1',
 
     // Adresse de contact affichée dans la navigation (lien mailto)
     'contact_email' => $ottisResolveEnv('CONTACT_EMAIL', FILTER_VALIDATE_EMAIL),
