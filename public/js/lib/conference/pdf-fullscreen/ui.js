@@ -75,32 +75,79 @@ export function handleFileSelect(event) {
   const formData = new FormData();
   formData.append('presentation_file', file);
 
-  const uploadProgress = safeSetInterval(() => {
-    if (progressBar && progressBar.value < 50) {
-      progressBar.value = Math.min(progressBar.value + 10, 50);
-      if (progressStatus) {
-        progressStatus.textContent = t('conference.progress.uploading', { n: progressBar.value });
-      }
+  // Répartition de la barre : 0-40 % envoi réel (octets transmis),
+  // 40-95 % conversion simulée, 100 % fin réelle du traitement.
+  const UPLOAD_SHARE = 40;
+  const CONVERSION_MAX = 95;
+
+  // Simulation de la conversion uniquement (durée adaptée au poids du
+  // fichier) : base 5 s + ~1,5 s par Mo, bornée entre 15 s et 120 s.
+  const sizeMB = file.size / (1024 * 1024);
+  const estimatedMs = Math.min(120000, Math.max(15000, 5000 + sizeMB * 1500));
+
+  let conversionTimer = null;
+
+  const startConversionSimulation = () => {
+    if (progressBar) {
+      progressBar.value = UPLOAD_SHARE;
     }
-  }, 300);
+    if (progressStatus) {
+      progressStatus.textContent = t('conference.progress.converting');
+    }
+    const startedAt = Date.now();
+    conversionTimer = safeSetInterval(() => {
+      if (!progressBar) return;
+      const elapsed = Date.now() - startedAt;
+      // Courbe ease-out exponentielle : ralentit, plafonne à 95 %
+      const ratio = 1 - Math.exp(-elapsed / (estimatedMs / 3));
+      const value = UPLOAD_SHARE + Math.round((CONVERSION_MAX - UPLOAD_SHARE) * ratio);
+      progressBar.value = Math.min(CONVERSION_MAX, value);
+    }, 300);
+  };
 
-  fetch('/upload', {
-    method: 'POST',
-    body: addCsrfToken(formData),
-  })
-    .then((response) => {
-      clearInterval(uploadProgress);
+  // XHR (et non fetch) : seul moyen d'obtenir la progression réelle de l'envoi
+  const sendUpload = () =>
+    new Promise((resolve, reject) => {
+      const req = new XMLHttpRequest();
+      req.open('POST', '/upload', true);
 
+      req.upload.addEventListener('progress', (evt) => {
+        if (!evt.lengthComputable) return;
+        const sentPct = Math.round((evt.loaded / evt.total) * 100);
+        if (progressBar) {
+          progressBar.value = Math.max(progressBar.value, (sentPct * UPLOAD_SHARE) / 100);
+        }
+        if (progressStatus) {
+          progressStatus.textContent = t('conference.progress.uploading', { n: sentPct });
+        }
+      });
+
+      // Tous les octets envoyés : la barre passe en phase conversion (simulée)
+      req.upload.addEventListener('load', startConversionSimulation);
+
+      req.addEventListener('load', () => {
+        if (req.status >= 200 && req.status < 300) {
+          resolve(req.responseText);
+        } else {
+          reject(new Error(`HTTP ${req.status}: ${req.statusText}`));
+        }
+      });
+      req.addEventListener('error', () => reject(new Error('Network error')));
+      req.addEventListener('timeout', () => reject(new Error('Request timed out')));
+
+      req.send(addCsrfToken(formData));
+    });
+
+  sendUpload()
+    .then((responseText) => {
+      clearInterval(conversionTimer);
       if (progressBar) {
-        progressBar.value = 75;
+        progressBar.value = 100;
       }
       if (progressStatus) {
-        progressStatus.textContent = t('conference.progress.converting');
+        progressStatus.textContent = t('conference.progress.processing');
       }
-
-      return response.json().catch((err) => {
-        throw new Error(`Invalid JSON response: ${err.message}`);
-      });
+      return JSON.parse(responseText);
     })
     .then((data) => {
       if (progressBar) {
@@ -139,7 +186,7 @@ export function handleFileSelect(event) {
       }
     })
     .catch((error) => {
-      clearInterval(uploadProgress);
+      clearInterval(conversionTimer);
       if (progressBar) {
         progressBar.value = 0;
       }
