@@ -10,6 +10,8 @@ import { saveTextQ } from '../chat/main.js';
 import { retranslateChatStream } from '../chat/sse.js';
 import { safeSetInterval, safeSetTimeout } from '../utils/cleanup.js';
 import { t } from '../i18n.js';
+import { addCsrfToken } from '../network/utils.js';
+import { getBasePath } from '../state/shared.js';
 
 // Reactualiser les libelles dynamiques apres un changement de langue sans rechargement
 document.addEventListener('ottis:languagechange', () => {
@@ -103,6 +105,60 @@ export function initConferenceEvents() {
         DownloadSpeechLesson(`lesson_${classroomid.value}.txt`, notebook.innerHTML);
       }
     });
+  }
+
+  // Remise a zero de la salle : confirmation puis nouvelle salle
+  const buttonResetRoom = document.getElementById('buttonresetroom');
+  const resetRoomDialog = document.getElementById('reset-room-dialog');
+  const resetRoomConfirm = document.getElementById('reset-room-confirm');
+  const resetRoomError = document.getElementById('reset-room-dialog-error');
+  if (buttonResetRoom && resetRoomDialog) {
+    buttonResetRoom.addEventListener('click', () => {
+      if (resetRoomError) resetRoomError.hidden = true;
+      if (resetRoomConfirm) resetRoomConfirm.disabled = false;
+      resetRoomDialog.showModal();
+    });
+
+    const resetRoomCancel = document.getElementById('reset-room-cancel');
+    if (resetRoomCancel) {
+      resetRoomCancel.addEventListener('click', () => {
+        resetRoomDialog.close();
+      });
+    }
+
+    if (resetRoomConfirm) {
+      resetRoomConfirm.addEventListener('click', () => {
+        const classroomid = document.getElementById('classroomid');
+        if (!classroomid || !classroomid.value) return;
+        const f = new FormData();
+        f.append('ROOMID', classroomid.value);
+        f.append('room_token', window.ROOM_TOKEN);
+        addCsrfToken(f);
+        resetRoomConfirm.disabled = true;
+        fetch(`${getBasePath()}/conference/reset`, {
+          method: 'POST',
+          body: f,
+          credentials: 'same-origin',
+        })
+          .then((response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            return response.json();
+          })
+          .then((data) => {
+            // Rechargement complet vers la nouvelle salle : etat JS remis a zero
+            window.location.replace(`${getBasePath()}/conference/${data.roomId}`);
+          })
+          .catch(() => {
+            resetRoomConfirm.disabled = false;
+            if (resetRoomError) {
+              resetRoomError.hidden = false;
+              resetRoomError.textContent = t('conference.transcription.resetError');
+            }
+          });
+      });
+    }
   }
 
   // Presentation file upload

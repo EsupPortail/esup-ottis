@@ -105,7 +105,13 @@
             "voLabel": "Version originale",
             "trLabel": "Version traduite",
             "downloadOriginal": "Télécharger le discours original (.txt)",
-            "downloadTranslated": "Télécharger le discours traduit (.txt)"
+            "downloadTranslated": "Télécharger le discours traduit (.txt)",
+            "resetButton": "Réinitialiser la salle",
+            "resetDialogTitle": "Réinitialiser la salle ?",
+            "resetDialogMessage": "La transcription, le tchat et la liste des auditeurs connectés seront remis à zéro. Les auditeurs actuels seront déconnectés et un nouveau lien de partage (QR code) sera généré. Pensez à télécharger les fichiers avant de continuer : cette action est irréversible.",
+            "resetCancel": "Annuler",
+            "resetConfirm": "Réinitialiser",
+            "resetError": "La remise à zéro a échoué. Merci de réessayer."
         },
         "progress": {
             "preparing": "Préparation de l'envoi…",

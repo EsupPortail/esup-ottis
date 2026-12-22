@@ -105,7 +105,13 @@
             "voLabel": "Original version",
             "trLabel": "Translated version",
             "downloadOriginal": "Download the original speech (.txt)",
-            "downloadTranslated": "Download the translated speech (.txt)"
+            "downloadTranslated": "Download the translated speech (.txt)",
+            "resetButton": "Reset room",
+            "resetDialogTitle": "Reset the room?",
+            "resetDialogMessage": "The transcription, chat and list of connected listeners will be cleared. Current listeners will be disconnected and a new share link (QR code) will be generated. Remember to download the files before continuing: this action cannot be undone.",
+            "resetCancel": "Cancel",
+            "resetConfirm": "Reset",
+            "resetError": "The reset failed. Please try again."
         },
         "progress": {
             "preparing": "Preparing upload…",

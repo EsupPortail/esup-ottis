@@ -181,6 +181,28 @@ class ConferenceController extends BaseController
     }
 
     /**
+     * Remise a zero de la salle : ferme la salle courante (les auditeurs la
+     * voient terminee) et retourne l'identifiant d'une nouvelle salle. Les
+     * donnees de l'ancienne salle sont conservees jusqu'a leur expiration
+     * (fenetre de recuperation).
+     */
+    public function reset(): void
+    {
+        $roomid = (string) $this->postParam('ROOMID', '');
+        $roomToken = (string) $this->postParam('room_token', '');
+
+        if (!preg_match('/^[a-zA-Z0-9_-]{1,64}$/', $roomid)
+            || !RoomTokenManager::validateRoomToken($roomid, $roomToken)) {
+            $this->textResponse('Invalid room', 403);
+        }
+
+        RoomPresence::close($roomid);
+
+        $newRoomId = md5(uniqid('', true) . random_bytes(8));
+        $this->jsonResponse(['ok' => true, 'roomId' => $newRoomId]);
+    }
+
+    /**
      * Display a specific conference room
      *
      * Sets the ROOMID parameter and reuses the index logic.

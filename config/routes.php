@@ -61,6 +61,12 @@ return [
         'methods' => ['POST'],
         'room_token' => true
     ],
+    '/conference/reset' => [
+        'controller' => \App\Controller\ConferenceController::class,
+        'action' => 'reset',
+        'methods' => ['POST'],
+        'room_token' => true
+    ],
     '/auditor' => [
         'controller' => \App\Controller\AuditorController::class,
         'action' => 'index',
