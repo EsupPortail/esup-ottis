@@ -1150,6 +1150,50 @@ progress::-moz-progress-bar {
     white-space: nowrap;
 }
 
+/* Bouton de remise a zero : plus d'espace avec le bloc au-dessus */
+.ottis-page-conference .dls--reset {
+    margin-top: 4rem;
+}
+
+/* Remise a zero de la salle : bouton et dialog de confirmation */
+.ottis-page-conference .ottis-btn--danger {
+    background: #b3261e;
+    color: #fff;
+    border-color: #b3261e;
+}
+.ottis-page-conference .ottis-btn--danger:hover {
+    background: #922019;
+    border-color: #922019;
+}
+.ottis-page-conference #reset-room-dialog {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+    max-width: 480px;
+    width: calc(100% - 32px);
+    margin: auto;
+    padding: 28px;
+}
+.ottis-page-conference #reset-room-dialog::backdrop {
+    background-color: rgba(0, 0, 0, 0.5);
+}
+.ottis-page-conference #reset-room-dialog h2 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+.ottis-page-conference #reset-room-dialog p {
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+.ottis-page-conference #reset-room-dialog menu {
+    display: flex;
+    gap: 0.8rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
 /* Media Queries */
 @media (max-width: 768px) {
     .ottis-fab {
@@ -1577,5 +1621,9 @@ progress#presentation-progress::-moz-progress-bar {
     .ottis-page-conference .dls {
         margin-top: 0;
         align-self: start;
+    }
+
+    .ottis-page-conference .dls--reset {
+        margin-top: 3rem;
     }
 }
