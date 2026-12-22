@@ -646,7 +646,7 @@ Pour des questions sur :
 
 | Métrique | Valeur |
 |----------|--------|
-| Version | 1.1.1 |
+| Version | 1.1.2 |
 | Langues supportées | 100+ |
 | Contrôleurs | 9 |
 | Services | 11 |
