@@ -38,6 +38,15 @@ class CasAuthenticatorTest extends TestCase
         return $reflection->invoke(null, ...$args);
     }
 
+    /**
+     * Verifie l'acces interne avec une liste d'affiliations autorisees
+     * (liste par defaut si aucune fournie).
+     */
+    private function hasInternalAccess(array $allowed = CasAuthenticator::DEFAULT_ALLOWED_AFFILIATIONS): bool
+    {
+        return $this->invokePrivate('casUserHasInternalAccess', $allowed);
+    }
+
     public function testProtectedRoutesRequireCas(): void
     {
         $requires = fn (string $path): bool => $this->invokePrivate('requiresCasAuth', $path);
@@ -67,7 +76,7 @@ class CasAuthenticatorTest extends TestCase
 
     public function testAuthorizedAffiliationsGrantAccess(): void
     {
-        $hasAccess = fn (): bool => $this->invokePrivate('casUserHasInternalAccess');
+        $hasAccess = fn (): bool => $this->hasInternalAccess();
 
         foreach (['faculty', 'staff', 'employee', 'teacher', 'affiliate'] as $affiliation) {
             $_SESSION['cas_attributes'] = ['eduPersonAffiliation' => [$affiliation]];
@@ -81,33 +90,44 @@ class CasAuthenticatorTest extends TestCase
     public function testAffiliationIsNormalized(): void
     {
         $_SESSION['cas_attributes'] = ['eduPersonAffiliation' => ' Faculty '];
-        $this->assertTrue($this->invokePrivate('casUserHasInternalAccess'), 'casse et espaces ignores');
+        $this->assertTrue($this->hasInternalAccess(), 'casse et espaces ignores');
     }
 
     public function testStudentAloneIsRefused(): void
     {
         $_SESSION['cas_attributes'] = ['eduPersonAffiliation' => ['student']];
 
-        $this->assertFalse($this->invokePrivate('casUserHasInternalAccess'));
+        $this->assertFalse($this->hasInternalAccess());
     }
 
     public function testEmptyAffiliationsAreSkipped(): void
     {
         $_SESSION['cas_attributes'] = ['eduPersonAffiliation' => [null, '']];
 
-        $this->assertFalse($this->invokePrivate('casUserHasInternalAccess'));
+        $this->assertFalse($this->hasInternalAccess());
     }
 
     public function testMissingOrInvalidAttributesAreRefused(): void
     {
         $_SESSION['cas_attributes'] = [];
-        $this->assertFalse($this->invokePrivate('casUserHasInternalAccess'));
+        $this->assertFalse($this->hasInternalAccess());
 
         $_SESSION['cas_attributes'] = 'pas-un-tableau';
-        $this->assertFalse($this->invokePrivate('casUserHasInternalAccess'));
+        $this->assertFalse($this->hasInternalAccess());
 
         unset($_SESSION['cas_attributes']);
-        $this->assertFalse($this->invokePrivate('casUserHasInternalAccess'));
+        $this->assertFalse($this->hasInternalAccess());
+    }
+
+    public function testCustomAllowedAffiliations(): void
+    {
+        // Liste client personnalisee : une affiliation hors liste est refusee,
+        // meme si elle fait partie des defauts historiques
+        $_SESSION['cas_attributes'] = ['eduPersonAffiliation' => ['enseignant']];
+        $this->assertTrue($this->hasInternalAccess(['enseignant']));
+
+        $_SESSION['cas_attributes'] = ['eduPersonAffiliation' => ['faculty']];
+        $this->assertFalse($this->hasInternalAccess(['enseignant']));
     }
 
     public function testInitWithoutCasSetsDevMarkers(): void

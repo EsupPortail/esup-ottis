@@ -19,6 +19,12 @@ use RuntimeException;
 class CasAuthenticator
 {
     /**
+     * Affiliations CAS autorisees par defaut (surchargeables via
+     * CAS_ALLOWED_AFFILIATIONS dans le .env, voir config/cas.php)
+     */
+    public const DEFAULT_ALLOWED_AFFILIATIONS = ['faculty', 'staff', 'employee', 'teacher', 'affiliate'];
+
+    /**
      * Charge la configuration CAS (config/cas.php) avec les valeurs par défaut
      *
      * @return array<string, mixed> Configuration CAS fusionnee avec les defauts
@@ -45,6 +51,7 @@ class CasAuthenticator
             'dev_mode' => false,
             'protected_routes' => ['/', '/conference'],
             'public_routes' => ['/auditor'],
+            'allowed_affiliations' => self::DEFAULT_ALLOWED_AFFILIATIONS,
         ], $casConfig);
     }
 
@@ -156,7 +163,9 @@ class CasAuthenticator
             exit;
         }
 
-        if (!self::casUserHasInternalAccess()) {
+        if (!self::casUserHasInternalAccess(
+            $casConfig['allowed_affiliations'] ?? self::DEFAULT_ALLOWED_AFFILIATIONS
+        )) {
             http_response_code(403);
             echo '<h1>Accès interdit</h1><p>Cette zone est réservée au personnel et aux enseignants.</p>';
             exit;
@@ -210,8 +219,11 @@ class CasAuthenticator
 
     /**
      * Vérifie si le compte CAS est bien autorisé à accéder aux zones internes
+     *
+     * @param list<string> $allowedAffiliations Affiliations autorisees
+     *         (CAS_ALLOWED_AFFILIATIONS dans le .env, defaut historique sinon)
      */
-    private static function casUserHasInternalAccess(): bool
+    private static function casUserHasInternalAccess(array $allowedAffiliations): bool
     {
         $rawAttributes = $_SESSION['cas_attributes'] ?? [];
         $attributes = is_array($rawAttributes) ? $rawAttributes : [];
@@ -220,8 +232,6 @@ class CasAuthenticator
         if (!is_array($affiliations)) {
             $affiliations = [$affiliations];
         }
-
-        $allowedAffiliations = ['faculty', 'staff', 'employee', 'teacher', 'affiliate'];
 
         foreach ($affiliations as $value) {
             if ($value === null || $value === '') {

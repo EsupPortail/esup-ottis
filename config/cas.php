@@ -46,6 +46,33 @@ $casUrl = $casResolveEnv('CAS_URL', '/cas');
 // l'authentification (fail-fast) au lieu de desactiver la validation TLS.
 $casCertPath = $casResolveEnv('CAS_CERT_PATH', '');
 
+// Affiliations CAS autorisees a acceder aux zones internes : liste separee par
+// des virgules dans CAS_ALLOWED_AFFILIATIONS, comparee a l'attribut
+// eduPersonAffiliation renvoye par le serveur CAS (casse et espaces ignores).
+// Absente ou vide : liste par defaut (comportement historique conserve).
+$casAllowedAffiliations = \App\Security\CasAuthenticator::DEFAULT_ALLOWED_AFFILIATIONS;
+$casAllowedAffiliationsRaw = trim((string) ($_ENV['CAS_ALLOWED_AFFILIATIONS'] ?? getenv('CAS_ALLOWED_AFFILIATIONS')));
+if ($casAllowedAffiliationsRaw !== '') {
+    $casAllowedAffiliations = [];
+    foreach (explode(',', $casAllowedAffiliationsRaw) as $casAffiliation) {
+        $casAffiliation = strtolower(trim($casAffiliation));
+        if ($casAffiliation !== '') {
+            $casAllowedAffiliations[] = $casAffiliation;
+        }
+    }
+    if ($casAllowedAffiliations === []) {
+        try {
+            \App\Utils\Logger::warning(
+                'config/cas.php : CAS_ALLOWED_AFFILIATIONS ne contient aucune affiliation valide, liste par defaut conservee'
+            );
+        } catch (\Throwable $e) {
+            // Le logger ne doit jamais bloquer l'application
+            error_log('config/cas.php : CAS_ALLOWED_AFFILIATIONS invalide (log indisponible)');
+        }
+        $casAllowedAffiliations = \App\Security\CasAuthenticator::DEFAULT_ALLOWED_AFFILIATIONS;
+    }
+}
+
 // CAS active sans serveur configure : avertissement explicite.
 // L'authentification echouera (RuntimeException de CasAuthenticator).
 if ($casEnabled && $casHost === '') {
@@ -68,6 +95,7 @@ return [
     'url' => $casUrl,
     'server_validation' => $casCertPath !== '',
     'cert_path' => $casCertPath !== '' ? $casCertPath : null,
+    'allowed_affiliations' => $casAllowedAffiliations,
     'dev_mode' => false,
     'protected_routes' => [
         '/',

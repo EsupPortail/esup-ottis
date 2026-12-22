@@ -186,6 +186,9 @@ CAS_URL=
 # CA pour la validation TLS du serveur CAS (requise hors développement)
 CAS_CERT_PATH=/etc/ssl/certs/ca-certificates.crt
 
+# Affiliations CAS autorisées (optionnel - défaut si absente : faculty,staff,employee,teacher,affiliate)
+#CAS_ALLOWED_AFFILIATIONS=faculty,staff,employee,teacher,affiliate
+
 # Mesure d'audience Matomo (voir section "Mesure d'audience (Matomo)" ci-dessous)
 MATOMO_URL=
 MATOMO_SITE_ID=
@@ -243,6 +246,7 @@ CAS_HOST=cas.mon-etablissement.fr     # OBLIGATOIRE si CAS activé (aucune valeu
 CAS_PORT=443                         # Port (optionnel, défaut générique : 443)
 CAS_URL=/cas/                         # Contexte CAS (optionnel, défaut générique : /cas)
 CAS_CERT_PATH=/etc/ssl/certs/ca-certificates.crt  # CA pour la validation TLS (requise hors développement)
+CAS_ALLOWED_AFFILIATIONS=faculty,staff,employee,teacher,affiliate  # Affiliations autorisées (défaut si absente)
 ```
 
 > **Important** : `CAS_HOST` est **obligatoire** dès que `CAS_ENABLED=true` : les valeurs de Nantes Université ne sont pas des valeurs par défaut. Sans hôte configuré, un avertissement est journalisé à chaque requête et l'authentification échoue avec une erreur explicite (les routes protégées renvoient alors une erreur).
@@ -254,7 +258,7 @@ CAS_CERT_PATH=/etc/ssl/certs/ca-certificates.crt  # CA pour la validation TLS (r
 - **Routes protégées** (CAS obligatoire) : `/`, `/conference`, `/conference/{roomId}`
 - **Routes publiques** (sans CAS) : `/auditor`, `/auditor/{roomId}`, `/languages` (API)
   (`/subtitles` : alias de compatibilité, redirection 302 vers `/auditor`)
-- **Filtrage par affiliation** : l'accès aux zones protégées exige une affiliation `eduPersonAffiliation` parmi `faculty`, `staff`, `employee`, `teacher`, `affiliate` (sinon HTTP 403). `affiliate` correspond notamment à un prestataire, à condition que le CAS renvoie exactement cette valeur.
+- **Filtrage par affiliation** : l'accès aux zones protégées exige une affiliation `eduPersonAffiliation` figurant dans `CAS_ALLOWED_AFFILIATIONS` (sinon HTTP 403). Absente ou vide : défaut `faculty,staff,employee,teacher,affiliate`. `affiliate` correspond notamment à un prestataire, à condition que le CAS renvoie exactement cette valeur.
 - **Persistance de session** : la session PHP dure 8 h (cookie dédié) et est maintenue active pendant une conférence par un appel périodique à `/keepalive` (toutes les 10 minutes) ; si une reconnexion CAS devient nécessaire, elle est transparente (nettoyage du ticket, retour automatique à la page d'origine, salle conservée).
 - **Reprise de salle** : un intervenant qui revient sur `/conference` retrouve sa salle la plus récente pendant 15 minutes après sa dernière activité (`RoomTokenManager::ROOM_RECOVERY_WINDOW = 900 s`, fenêtre rafraîchie par chaque heartbeat de la page conférence). Au-delà, une nouvelle salle lui est attribuée. À la reprise, le chat rejoue l'historique (SSE depuis l'index 0) et le transcript est rejoué dans les notebooks (`replayTranscriptHistory`, sans re-traduction).
 
